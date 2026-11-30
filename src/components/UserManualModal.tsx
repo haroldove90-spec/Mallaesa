@@ -27,7 +27,8 @@ import {
   ArrowRight,
   Globe,
   DollarSign,
-  AlertCircle
+  AlertCircle,
+  Download
 } from 'lucide-react';
 
 interface RoleManualSection {
@@ -649,14 +650,27 @@ export const UserManualModal: React.FC = () => {
               )}
             </button>
 
-            {/* Botón Descargar en PDF / Imprimir */}
+            {/* Botón Descargar Archivo PDF Oficial Formateado */}
+            <a
+              href="/Manual_de_Usuario_MALLAESA.pdf"
+              download="Manual_de_Usuario_MALLAESA.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-md"
+              title="Descargar el manual oficial en formato PDF para leer o compartir"
+            >
+              <Download className="w-4 h-4" />
+              <span>Descargar PDF</span>
+            </a>
+
+            {/* Botón Imprimir en Papel */}
             <button
               onClick={() => window.print()}
-              className="flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition cursor-pointer shadow-md"
-              title="Descargar este manual en PDF o mandarlo a su impresora"
+              className="flex items-center gap-1.5 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700 rounded-xl text-xs font-bold transition cursor-pointer"
+              title="Mandar a su impresora física"
             >
               <Printer className="w-4 h-4" />
-              <span>Descargar en PDF / Imprimir</span>
+              <span className="hidden sm:inline">Imprimir</span>
             </button>
 
             {/* Botón Cerrar */}
@@ -873,18 +887,28 @@ export const UserManualModal: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => window.print()}
+            <a
+              href="/Manual_de_Usuario_MALLAESA.pdf"
+              download="Manual_de_Usuario_MALLAESA.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5 shadow-xs"
             >
+              <Download className="w-4 h-4" />
+              <span>Descargar PDF</span>
+            </a>
+            <button
+              onClick={() => window.print()}
+              className="px-3.5 py-2 bg-stone-200 hover:bg-stone-300 text-stone-800 text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer flex items-center gap-1.5"
+            >
               <Printer className="w-4 h-4" />
-              <span>Imprimir / Descargar PDF</span>
+              <span>Imprimir</span>
             </button>
             <button
               onClick={closeUserManual}
-              className="px-5 py-2 bg-black hover:bg-stone-800 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
+              className="px-4 py-2 bg-black hover:bg-stone-800 text-white text-xs sm:text-sm font-bold rounded-xl transition cursor-pointer"
             >
-              Cerrar Manual
+              Cerrar
             </button>
           </div>
         </div>
