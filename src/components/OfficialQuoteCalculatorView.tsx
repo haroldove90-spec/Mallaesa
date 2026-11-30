@@ -139,7 +139,7 @@ export const OfficialQuoteCalculatorView: React.FC<OfficialQuoteCalculatorViewPr
     ];
 
     return catalogConfigs.map(cfg => {
-      const prodsForCat = cfg.type === 'importacion' ? products : products.filter(p => p.catalog_type === cfg.type);
+      const prodsForCat = products.filter(p => (p.catalog_type || 'importacion') === cfg.type);
       const mappedProducts: OfficialProduct[] = prodsForCat.map(p => ({
         id: p.id,
         name: p.product_name,

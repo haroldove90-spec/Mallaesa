@@ -1751,16 +1751,38 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const updatePurchaseOrderStatus = (poId: string, status: PurchaseOrder['status']) => {
+    const po = purchaseOrders.find(p => p.id === poId);
+    if (!po) return;
+
+    const updated = { ...po, status };
     setPurchaseOrders(prev =>
-      prev.map(p => {
-        if (p.id === poId) {
-          const updated = { ...p, status };
-          saveToSupabase('purchase_orders', updated);
-          return updated;
-        }
-        return p;
-      })
+      prev.map(p => (p.id === poId ? updated : p))
     );
+    saveToSupabase('purchase_orders', updated);
+
+    // Si pasa a autorizada o en camino y no tiene CxP asociada aún, crearla automáticamente
+    if ((status === 'autorizada' || status === 'en_camino') && po.status !== 'autorizada' && po.status !== 'en_camino') {
+      const existingCXP = accountsPayable.find(cxp => cxp.invoiceOrRef === po.folio);
+      if (!existingCXP) {
+        const randomNum = Math.floor(1000 + Math.random() * 9000);
+        const newCXP: AccountsPayableItem = {
+          id: `cxp-${Date.now()}`,
+          folio: `CXP-${randomNum}`,
+          provider: po.provider,
+          category: 'materia_prima',
+          invoiceOrRef: po.folio,
+          issueDate: po.date,
+          dueDate: po.deliveryDateEstimated || po.date,
+          amount: po.total,
+          amountPaid: 0,
+          balance: po.total,
+          status: 'pendiente',
+          notes: `Generado automáticamente por autorización de ${po.folio}`
+        };
+        setAccountsPayable(prev => [newCXP, ...prev]);
+        saveToSupabase('accounts_payable', newCXP);
+      }
+    }
   };
 
   const receivePurchaseOrderIntoWarehouse = (poId: string) => {
@@ -1862,8 +1884,9 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSimpleReceipts(prev => [newReceipt, ...prev]);
     saveToSupabase('simple_receipts', newReceipt);
 
-    // Si está vinculado a un proyecto, sincronizar saldo
+    // Si está vinculado a un proyecto, sincronizar saldo y fase operativa
     if (data.projectId) {
+      const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
       setProjects(prev =>
         prev.map(p => {
           if (p.id !== data.projectId) return p;
@@ -1873,7 +1896,10 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               advancePaid: true,
               advanceDate: data.date,
               advanceReceipt: folio,
-              status: 'anticipo_confirmado' as const
+              phase: 4 as const,
+              phaseName: 'Fase 4: Anticipo Confirmado - Programación de OT',
+              status: 'anticipo_confirmado' as const,
+              updatedAt: now
             };
             saveToSupabase('projects', updated);
             return updated;
@@ -1882,7 +1908,10 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               ...p,
               balancePaid: true,
               balanceDate: data.date,
-              status: 'finalizado' as const
+              phase: 5 as const,
+              phaseName: 'Fase 5: Concluido y Garantía Vigente',
+              status: 'finalizado' as const,
+              updatedAt: now
             };
             saveToSupabase('projects', updated);
             return updated;
