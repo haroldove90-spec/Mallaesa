@@ -9,6 +9,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish, forceShow 
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    try {
+      sessionStorage.setItem('mallaesa_splash_shown', 'true');
+    } catch {}
+
     const timer = setTimeout(() => {
       setVisible(false);
       if (onFinish) onFinish();

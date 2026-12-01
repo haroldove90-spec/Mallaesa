@@ -24,7 +24,20 @@ import { ROLE_MODULES } from './components/Navigation';
 
 function DashboardContent() {
   const { activeRole, currentModule, setCurrentModule, currentUser, setActiveRole } = useMallaesa();
-  const [showSplash, setShowSplash] = useState(true);
+  const [showSplash, setShowSplash] = useState(() => {
+    try {
+      return sessionStorage.getItem('mallaesa_splash_shown') !== 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleFinishSplash = () => {
+    setShowSplash(false);
+    try {
+      sessionStorage.setItem('mallaesa_splash_shown', 'true');
+    } catch {}
+  };
 
   const isAdmin = currentUser?.role === 'director' || currentUser?.username === 'eduardo_siller' || currentUser?.username === 'haroldo90';
 
@@ -41,9 +54,9 @@ function DashboardContent() {
 
   return (
     <>
-      {/* Splash Screen */}
+      {/* Splash Screen (Solo se muestra 1 vez por sesión) */}
       {showSplash && (
-        <SplashScreen onFinish={() => setShowSplash(false)} />
+        <SplashScreen onFinish={handleFinishSplash} />
       )}
 
       {/* Si no está autenticado, la ÚNICA pantalla de entrada es el formulario de acceso */}
