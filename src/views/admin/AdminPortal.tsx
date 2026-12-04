@@ -26,6 +26,7 @@ import {
 import { AccountsPayableView } from '../../components/AccountsPayableView';
 import { SimpleReceiptsView } from '../../components/SimpleReceiptsView';
 import { SuppliersView } from '../../components/SuppliersView';
+import { FieldExpensesView } from '../../components/FieldExpensesView';
 import { PersonnelAttendanceView } from '../../components/PersonnelAttendanceView';
 import { PersonnelRegistrationView } from '../../components/PersonnelRegistrationView';
 
@@ -47,7 +48,7 @@ export const AdminPortal: React.FC<{
     attendanceRecords
   } = useMallaesa();
 
-  const validModules = ['registro_personal', 'cuentas', 'cuentas_pagar', 'proveedores', 'recibos', 'facturas', 'personal_asistencia', 'gastos'];
+  const validModules = ['registro_personal', 'cuentas', 'cuentas_pagar', 'proveedores', 'pagos_campo', 'recibos', 'facturas', 'personal_asistencia', 'gastos'];
   const resolvedTab = validModules.includes(activeModule) ? activeModule : (activeModule === 'personal_asistencia' ? 'personal_asistencia' : 'registro_personal');
 
   // Modal / Inputs for Advance Payment
@@ -657,6 +658,13 @@ export const AdminPortal: React.FC<{
          ======================================================== */}
       {resolvedTab === 'proveedores' && (
         <SuppliersView onNavigateModule={onNavigateModule} />
+      )}
+
+      {/* ========================================================
+          MÓDULO: PAGOS EN CAMPO Y GASTOS MENSUALES
+         ======================================================== */}
+      {resolvedTab === 'pagos_campo' && (
+        <FieldExpensesView />
       )}
 
       {/* ========================================================

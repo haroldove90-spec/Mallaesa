@@ -22,10 +22,15 @@ import {
 import confetti from 'canvas-confetti';
 
 export const VehicleChecklistView: React.FC = () => {
-  const { vehicleLogs, addVehicleLog, updateVehicleLogReturn, crews } = useMallaesa();
+  const { vehicleLogs, addVehicleLog, updateVehicleLogReturn, crews, currentUser } = useMallaesa();
 
   const [activeTab, setActiveTab] = useState<'todos' | 'en_ruta' | 'retornado'>('todos');
   const [searchTerm, setSearchTerm] = useState('');
+
+  // Restricción según vehículo asignado al chofer o jefe de cuadrilla
+  const userAssignedVehicle = currentUser?.assignedVehicle || (currentUser?.role === 'operaciones' ? 'NPK-4421' : '');
+  const [onlyMyVehicle, setOnlyMyVehicle] = useState<boolean>(Boolean(userAssignedVehicle));
+  const [selectedVehicleFilter, setSelectedVehicleFilter] = useState<string>('todos');
 
   // Departure Modal State
   const [isDepartureModalOpen, setIsDepartureModalOpen] = useState(false);
@@ -132,7 +137,7 @@ export const VehicleChecklistView: React.FC = () => {
     setSelectedLogForReturn(null);
   };
 
-  // Filtered list
+  // Filtered list con restricción de vehículo para chofer / jefe de cuadrilla
   const filteredLogs = vehicleLogs.filter(log => {
     const matchesTab = activeTab === 'todos' || log.status === activeTab;
     const matchesSearch =
@@ -140,7 +145,10 @@ export const VehicleChecklistView: React.FC = () => {
       log.vehicleName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.plates.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.driverName.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesTab && matchesSearch;
+    const matchesVehicle = selectedVehicleFilter === 'todos' || log.plates.toLowerCase().includes(selectedVehicleFilter.toLowerCase());
+    const matchesMyVehicle = !onlyMyVehicle || !userAssignedVehicle || log.plates.toLowerCase().includes(userAssignedVehicle.toLowerCase()) || log.vehicleName.toLowerCase().includes(userAssignedVehicle.toLowerCase());
+
+    return matchesTab && matchesSearch && matchesVehicle && matchesMyVehicle;
   });
 
   const activeVehiclesCount = vehicleLogs.filter(v => v.status === 'en_ruta').length;
@@ -158,6 +166,11 @@ export const VehicleChecklistView: React.FC = () => {
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-black bg-stone-100 px-2 py-0.5 rounded border border-stone-200">
               <Truck className="w-3 h-3 text-[#898A82]" /> Control Vehicular
             </span>
+            {userAssignedVehicle && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+                <UserCheck className="w-3 h-3 text-emerald-600" /> Unidad Asignada: {userAssignedVehicle}
+              </span>
+            )}
           </div>
           <h2 className="text-2xl font-bold text-black mt-1">
             Checklist Vehicular, Kilometraje y Evidencia
@@ -195,33 +208,66 @@ export const VehicleChecklistView: React.FC = () => {
         </div>
       </div>
 
-      {/* Tabs y Búsqueda */}
-      <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          {(['todos', 'en_ruta', 'retornado'] as const).map(tab => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition capitalize cursor-pointer ${
-                activeTab === tab
-                  ? 'bg-black text-white'
-                  : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-              }`}
-            >
-              {tab === 'todos' ? 'Todas las unidades' : tab === 'en_ruta' ? 'En ruta' : 'Retornadas'}
-            </button>
-          ))}
-        </div>
+      {/* Tabs, Filtro de Unidad Asignada y Búsqueda */}
+      <div className="bg-white border border-stone-200 rounded-xl p-4 shadow-xs space-y-3">
+        <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
+          <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+            {(['todos', 'en_ruta', 'retornado'] as const).map(tab => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition capitalize cursor-pointer ${
+                  activeTab === tab
+                    ? 'bg-black text-white'
+                    : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+                }`}
+              >
+                {tab === 'todos' ? 'Todas las unidades' : tab === 'en_ruta' ? 'En ruta' : 'Retornadas'}
+              </button>
+            ))}
 
-        <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
-          <input
-            type="text"
-            placeholder="Buscar por placa, chofer o unidad..."
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-stone-50 border border-stone-300 rounded-lg text-xs font-medium focus:bg-white focus:outline-hidden"
-          />
+            {/* Selector de Vehículo específico */}
+            <select
+              value={selectedVehicleFilter}
+              onChange={e => setSelectedVehicleFilter(e.target.value)}
+              className="p-1.5 bg-stone-50 border border-stone-300 rounded-lg text-xs font-semibold text-stone-700 focus:bg-white"
+            >
+              <option value="todos">Todos los vehículos</option>
+              {VEHICLE_OPTIONS.map(v => (
+                <option key={v.plates} value={v.plates}>
+                  {v.name} ({v.plates})
+                </option>
+              ))}
+            </select>
+
+            {/* Toggle de restricción para chofer/operaciones */}
+            {userAssignedVehicle && (
+              <button
+                type="button"
+                onClick={() => setOnlyMyVehicle(!onlyMyVehicle)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
+                  onlyMyVehicle
+                    ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                    : 'bg-stone-100 text-stone-700 border-stone-300 hover:bg-stone-200'
+                }`}
+                title="Mostrar únicamente la unidad asignada a mi rol/cuadrilla"
+              >
+                <Truck className="w-3.5 h-3.5" />
+                <span>Solo mi Unidad Asignada ({userAssignedVehicle})</span>
+              </button>
+            )}
+          </div>
+
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-3" />
+            <input
+              type="text"
+              placeholder="Buscar por placa, chofer o unidad..."
+              value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full pl-9 pr-3 py-2 bg-stone-50 border border-stone-300 rounded-lg text-xs font-medium focus:bg-white focus:outline-hidden"
+            />
+          </div>
         </div>
       </div>
 

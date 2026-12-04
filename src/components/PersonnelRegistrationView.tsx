@@ -26,7 +26,8 @@ import {
   Building2,
   CheckCircle2,
   Lock,
-  ChevronRight
+  ChevronRight,
+  CreditCard
 } from 'lucide-react';
 
 const ROLE_DISPLAY_NAMES: Record<RoleType, { label: string; color: string }> = {
@@ -85,7 +86,17 @@ export const PersonnelRegistrationView: React.FC = () => {
     username: '',
     password: '',
     assignedRole: 'operaciones',
-    systemUrl: 'https://mallaesa.vercel.app/'
+    systemUrl: 'https://mallaesa.vercel.app/',
+    contractType: 'indeterminado',
+    contractDurationMonths: 12,
+    contractStartDate: new Date().toISOString().split('T')[0],
+    contractEndDate: '',
+    contractSigned: true,
+    contractNotes: '',
+    bankName: 'BBVA México',
+    bankAccount: '',
+    bankClabe: '',
+    bankBeneficiary: ''
   });
 
   // Generador de clave segura
@@ -130,7 +141,17 @@ export const PersonnelRegistrationView: React.FC = () => {
       username: autoUser,
       password: `Mallaesa#${defaultPin}`,
       assignedRole: 'operaciones',
-      systemUrl: 'https://mallaesa.vercel.app/'
+      systemUrl: 'https://mallaesa.vercel.app/',
+      contractType: 'indeterminado',
+      contractDurationMonths: 12,
+      contractStartDate: new Date().toISOString().split('T')[0],
+      contractEndDate: '',
+      contractSigned: true,
+      contractNotes: '',
+      bankName: 'BBVA México',
+      bankAccount: '',
+      bankClabe: '',
+      bankBeneficiary: ''
     });
     setIsModalOpen(true);
   };
@@ -162,7 +183,17 @@ export const PersonnelRegistrationView: React.FC = () => {
       username: emp.username || emp.code.toLowerCase().replace('-', '_'),
       password: emp.password || 'Mallaesa#2026',
       assignedRole: emp.assignedRole || 'operaciones',
-      systemUrl: emp.systemUrl || 'https://mallaesa.vercel.app/'
+      systemUrl: emp.systemUrl || 'https://mallaesa.vercel.app/',
+      contractType: emp.contractType || 'indeterminado',
+      contractDurationMonths: emp.contractDurationMonths || 12,
+      contractStartDate: emp.contractStartDate || emp.hireDate,
+      contractEndDate: emp.contractEndDate || '',
+      contractSigned: emp.contractSigned !== undefined ? emp.contractSigned : true,
+      contractNotes: emp.contractNotes || '',
+      bankName: emp.bankName || 'BBVA México',
+      bankAccount: emp.bankAccount || '',
+      bankClabe: emp.bankClabe || '',
+      bankBeneficiary: emp.bankBeneficiary || emp.fullName
     });
     setIsModalOpen(true);
   };
@@ -551,9 +582,9 @@ _MALLAESA Seguridad Perimetral • Soporte Técnico_`;
 
       {/* MODAL PARA DAR DE ALTA O EDITAR EMPLEADO */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-5 shadow-2xl my-8">
-            <div className="flex items-center justify-between pb-4 border-b border-stone-200">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto animate-fade-in">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 space-y-5 shadow-2xl my-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-stone-200">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-emerald-100 text-emerald-800 rounded-xl">
                   <UserPlus className="w-5 h-5" />
@@ -562,7 +593,7 @@ _MALLAESA Seguridad Perimetral • Soporte Técnico_`;
                   <h3 className="text-lg font-bold text-black">
                     {editingEmployeeId ? 'Editar Personal & Credenciales' : 'Registro de Nuevo Personal'}
                   </h3>
-                  <p className="text-xs text-stone-500">Configura datos personales, credenciales y rol de acceso.</p>
+                  <p className="text-xs text-stone-500">Configura datos personales, contrato, cuenta bancaria y credenciales.</p>
                 </div>
               </div>
               <button
@@ -656,148 +687,288 @@ _MALLAESA Seguridad Perimetral • Soporte Técnico_`;
               </div>
 
               {/* SECCIÓN 2: DATOS DEL TRABAJADOR */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Código de Empleado *</label>
-                  <input
-                    type="text"
-                    required
-                    value={empForm.code}
-                    onChange={(e) => setEmpForm({ ...empForm, code: e.target.value.toUpperCase() })}
-                    placeholder="EMP-010"
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono font-bold"
-                  />
+              <div className="space-y-3 pt-2">
+                <h4 className="font-bold text-stone-900 uppercase text-[11px] tracking-wider border-b border-stone-100 pb-1">
+                  2. Datos Personales y Puesto
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Código de Empleado *</label>
+                    <input
+                      type="text"
+                      required
+                      value={empForm.code}
+                      onChange={(e) => setEmpForm({ ...empForm, code: e.target.value.toUpperCase() })}
+                      placeholder="EMP-010"
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono font-bold"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block font-bold text-stone-700 mb-1">Nombre Completo del Trabajador *</label>
+                    <input
+                      type="text"
+                      required
+                      value={empForm.fullName}
+                      onChange={(e) => setEmpForm({ ...empForm, fullName: e.target.value })}
+                      placeholder="Ej. Juan Pérez Garza"
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-bold"
+                    />
+                  </div>
                 </div>
 
-                <div className="sm:col-span-2">
-                  <label className="block font-bold text-stone-700 mb-1">Nombre Completo del Trabajador *</label>
+                {/* Puesto, Departamento y Cuadrilla */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Puesto en Obra / Empresa *</label>
+                    <input
+                      type="text"
+                      required
+                      value={empForm.jobTitle}
+                      onChange={(e) => setEmpForm({ ...empForm, jobTitle: e.target.value })}
+                      placeholder="Ej. Cabo Instalador..."
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Departamento</label>
+                    <select
+                      value={empForm.department}
+                      onChange={(e) => setEmpForm({ ...empForm, department: e.target.value as EmployeeDepartment })}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-medium"
+                    >
+                      <option value="instalacion_campo">Instalación en Campo</option>
+                      <option value="taller_herreria">Taller de Herrería</option>
+                      <option value="almacen_logistica">Almacén y Logística</option>
+                      <option value="chofer_transporte">Chofer y Fletes</option>
+                      <option value="administracion_ventas">Administración y Ventas</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Cuadrilla Asignada</label>
+                    <input
+                      type="text"
+                      value={empForm.assignedCrew || ''}
+                      onChange={(e) => setEmpForm({ ...empForm, assignedCrew: e.target.value })}
+                      placeholder="Ej. Cuadrilla Alfa"
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                </div>
+
+                {/* CURP, RFC y NSS */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">CURP (18 Dígitos)</label>
+                    <input
+                      type="text"
+                      value={empForm.curp}
+                      onChange={(e) => setEmpForm({ ...empForm, curp: e.target.value.toUpperCase() })}
+                      placeholder="PEGJ900101HNL..."
+                      maxLength={18}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">RFC con Homoclave</label>
+                    <input
+                      type="text"
+                      value={empForm.rfc}
+                      onChange={(e) => setEmpForm({ ...empForm, rfc: e.target.value.toUpperCase() })}
+                      placeholder="PEGJ9001011A2"
+                      maxLength={13}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">NSS Seguro Social (IMSS)</label>
+                    <input
+                      type="text"
+                      value={empForm.nss}
+                      onChange={(e) => setEmpForm({ ...empForm, nss: e.target.value })}
+                      placeholder="72098492019"
+                      maxLength={11}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono"
+                    />
+                  </div>
+                </div>
+
+                {/* Salarios y Contacto */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Salario Diario Base ($ MXN) *</label>
+                    <input
+                      type="number"
+                      required
+                      min={250}
+                      step={10}
+                      value={empForm.dailySalary}
+                      onChange={(e) => setEmpForm({ ...empForm, dailySalary: Number(e.target.value) })}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Teléfono Móvil (WhatsApp) *</label>
+                    <input
+                      type="text"
+                      required
+                      value={empForm.phone}
+                      onChange={(e) => setEmpForm({ ...empForm, phone: e.target.value })}
+                      placeholder="81-1234-5678"
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Domicilio</label>
+                    <input
+                      type="text"
+                      value={empForm.address}
+                      onChange={(e) => setEmpForm({ ...empForm, address: e.target.value })}
+                      placeholder="Municipio, colonia, calle"
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* SECCIÓN 3: CONTRATO LABORAL */}
+              <div className="space-y-3 pt-2">
+                <h4 className="font-bold text-stone-900 uppercase text-[11px] tracking-wider border-b border-stone-100 pb-1 flex items-center justify-between">
+                  <span>3. Contrato Laboral & Términos Legales</span>
+                  <span className="text-[10px] font-normal text-stone-500 normal-case">Ley Federal del Trabajo</span>
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Tipo de Contrato:</label>
+                    <select
+                      value={empForm.contractType || 'indeterminado'}
+                      onChange={e => setEmpForm({ ...empForm, contractType: e.target.value as any })}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold text-black"
+                    >
+                      <option value="indeterminado">Tiempo Indeterminado (Planta)</option>
+                      <option value="determinado">Tiempo Determinado (Temporal)</option>
+                      <option value="obra_determinada">Por Obra Determinada</option>
+                      <option value="prueba">Periodo de Prueba (30 - 90 días)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Fecha de Inicio / Firma:</label>
+                    <input
+                      type="date"
+                      value={empForm.contractStartDate || empForm.hireDate}
+                      onChange={e => setEmpForm({ ...empForm, contractStartDate: e.target.value })}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Fecha Término (si aplica):</label>
+                    <input
+                      type="date"
+                      value={empForm.contractEndDate || ''}
+                      onChange={e => setEmpForm({ ...empForm, contractEndDate: e.target.value })}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Vigencia (Meses):</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={120}
+                      value={empForm.contractDurationMonths || 12}
+                      onChange={e => setEmpForm({ ...empForm, contractDurationMonths: Number(e.target.value) })}
+                      className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-bold font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex items-center gap-2 pt-4">
+                    <input
+                      type="checkbox"
+                      id="contractSignedCheck"
+                      checked={empForm.contractSigned ?? true}
+                      onChange={e => setEmpForm({ ...empForm, contractSigned: e.target.checked })}
+                      className="w-4 h-4 text-emerald-600 rounded border-stone-300 focus:ring-emerald-500 cursor-pointer"
+                    />
+                    <label htmlFor="contractSignedCheck" className="font-bold text-stone-800 text-xs cursor-pointer">
+                      Contrato firmado formalmente y archivado en Recursos Humanos
+                    </label>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-stone-700 mb-1">Cláusulas / Observaciones del Contrato:</label>
                   <input
                     type="text"
-                    required
-                    value={empForm.fullName}
-                    onChange={(e) => setEmpForm({ ...empForm, fullName: e.target.value })}
-                    placeholder="Ej. Juan Pérez Garza"
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-bold"
+                    value={empForm.contractNotes || ''}
+                    onChange={e => setEmpForm({ ...empForm, contractNotes: e.target.value })}
+                    placeholder="Ej. Cláusula de confidencialidad, equipo de protección asignado, periodo prueba 30 días"
+                    className="w-full p-2 bg-stone-50 border border-stone-300 rounded-xl"
                   />
                 </div>
               </div>
 
-              {/* Puesto, Departamento y Cuadrilla */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Puesto en Obra / Empresa *</label>
-                  <input
-                    type="text"
-                    required
-                    value={empForm.jobTitle}
-                    onChange={(e) => setEmpForm({ ...empForm, jobTitle: e.target.value })}
-                    placeholder="Ej. Cabo Instalador..."
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-semibold"
-                  />
-                </div>
+              {/* SECCIÓN 4: CUENTA BANCARIA PARA DISPERSIÓN DE NÓMINA */}
+              <div className="space-y-3 pt-2">
+                <h4 className="font-bold text-stone-900 uppercase text-[11px] tracking-wider border-b border-stone-100 pb-1 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-blue-950">
+                    <CreditCard className="w-4 h-4 text-blue-700" />
+                    4. Cuenta Bancaria para Dispersión de Nómina (SPEI)
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
+                    Pagos de Nómina Semanal
+                  </span>
+                </h4>
 
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Departamento</label>
-                  <select
-                    value={empForm.department}
-                    onChange={(e) => setEmpForm({ ...empForm, department: e.target.value as EmployeeDepartment })}
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-medium"
-                  >
-                    <option value="instalacion_campo">Instalación en Campo</option>
-                    <option value="taller_herreria">Taller de Herrería</option>
-                    <option value="almacen_logistica">Almacén y Logística</option>
-                    <option value="chofer_transporte">Chofer y Fletes</option>
-                    <option value="administracion_ventas">Administración y Ventas</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Cuadrilla Asignada</label>
-                  <input
-                    type="text"
-                    value={empForm.assignedCrew || ''}
-                    onChange={(e) => setEmpForm({ ...empForm, assignedCrew: e.target.value })}
-                    placeholder="Ej. Cuadrilla Alfa"
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl"
-                  />
-                </div>
-              </div>
-
-              {/* CURP, RFC y NSS */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">CURP (18 Dígitos)</label>
-                  <input
-                    type="text"
-                    value={empForm.curp}
-                    onChange={(e) => setEmpForm({ ...empForm, curp: e.target.value.toUpperCase() })}
-                    placeholder="PEGJ900101HNL..."
-                    maxLength={18}
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">RFC con Homoclave</label>
-                  <input
-                    type="text"
-                    value={empForm.rfc}
-                    onChange={(e) => setEmpForm({ ...empForm, rfc: e.target.value.toUpperCase() })}
-                    placeholder="PEGJ9001011A2"
-                    maxLength={13}
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">NSS Seguro Social (IMSS)</label>
-                  <input
-                    type="text"
-                    value={empForm.nss}
-                    onChange={(e) => setEmpForm({ ...empForm, nss: e.target.value })}
-                    placeholder="72098492019"
-                    maxLength={11}
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono"
-                  />
-                </div>
-              </div>
-
-              {/* Salarios y Contacto */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Salario Diario Base ($ MXN) *</label>
-                  <input
-                    type="number"
-                    required
-                    min={250}
-                    step={10}
-                    value={empForm.dailySalary}
-                    onChange={(e) => setEmpForm({ ...empForm, dailySalary: Number(e.target.value) })}
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Teléfono Móvil (WhatsApp) *</label>
-                  <input
-                    type="text"
-                    required
-                    value={empForm.phone}
-                    onChange={(e) => setEmpForm({ ...empForm, phone: e.target.value })}
-                    placeholder="81-1234-5678"
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl font-mono font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Domicilio</label>
-                  <input
-                    type="text"
-                    value={empForm.address}
-                    onChange={(e) => setEmpForm({ ...empForm, address: e.target.value })}
-                    placeholder="Municipio, colonia, calle"
-                    className="w-full p-2.5 bg-stone-50 border border-stone-300 rounded-xl"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Banco Receptor:</label>
+                    <input
+                      type="text"
+                      value={empForm.bankName || ''}
+                      onChange={e => setEmpForm({ ...empForm, bankName: e.target.value })}
+                      placeholder="BBVA / Banorte / Azteca"
+                      className="w-full p-2.5 bg-white border border-stone-300 rounded-xl font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Beneficiario / Titular:</label>
+                    <input
+                      type="text"
+                      value={empForm.bankBeneficiary || ''}
+                      onChange={e => setEmpForm({ ...empForm, bankBeneficiary: e.target.value })}
+                      placeholder="Nombre del titular"
+                      className="w-full p-2.5 bg-white border border-stone-300 rounded-xl font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">No. de Cuenta / Tarjeta:</label>
+                    <input
+                      type="text"
+                      value={empForm.bankAccount || ''}
+                      onChange={e => setEmpForm({ ...empForm, bankAccount: e.target.value })}
+                      placeholder="0123456789"
+                      className="w-full p-2.5 bg-white border border-stone-300 rounded-xl font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">CLABE Interbancaria (18 d.):</label>
+                    <input
+                      type="text"
+                      maxLength={18}
+                      value={empForm.bankClabe || ''}
+                      onChange={e => setEmpForm({ ...empForm, bankClabe: e.target.value.replace(/[^0-9]/g, '') })}
+                      placeholder="18 dígitos para SPEI"
+                      className="w-full p-2.5 bg-white border border-stone-300 rounded-xl font-mono font-bold text-blue-900"
+                    />
+                  </div>
                 </div>
               </div>
 

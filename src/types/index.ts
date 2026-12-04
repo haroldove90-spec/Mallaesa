@@ -5,6 +5,8 @@ export interface AppUser {
   username: string;
   fullName: string;
   role: RoleType;
+  assignedCrew?: string;
+  assignedVehicle?: string;
 }
 
 export interface RoleConfig {
@@ -153,11 +155,28 @@ export interface WorkOrder {
     quantity: number;
     unit: string;
   }[];
-  status: 'programada' | 'en_camino' | 'en_instalacion' | 'completada';
+  materialsDeliverySlip?: {
+    id: string;
+    name: string;
+    quantity: number;
+    unit: string;
+    delivered: boolean;
+    deliveredAt?: string;
+    receivedBy?: string;
+  }[];
+  workSiteAddress?: string;
+  workSiteCity?: string;
+  status: 'programada' | 'en_camino' | 'en_instalacion' | 'completada' | 'finalizada';
   beforePhotos: string[];
   afterPhotos: string[];
   clientSignature?: string;
   clientSignatureDate?: string;
+  deliveryCertificateFolio?: string;
+  deliveryCertificateSigned?: boolean;
+  deliveryCertificateSignerName?: string;
+  deliveryCertificateDate?: string;
+  deliveryCertificateSatisfaction?: boolean | 'total' | 'con_observaciones';
+  deliveryCertificateNotes?: string;
   crewNotes?: string;
   completedAt?: string;
 }
@@ -166,12 +185,15 @@ export interface InventoryItem {
   id: string;
   code: string;
   name: string;
-  category: 'malla' | 'postes' | 'concertina' | 'accesorios' | 'construccion';
+  itemType?: 'materia_prima' | 'herramienta_equipo';
+  category: 'malla' | 'postes' | 'concertina' | 'accesorios' | 'construccion' | 'herramienta_electrica' | 'herramienta_manual' | 'equipo_seguridad';
   stock: number;
   minStock: number;
   unit: string;
   unitCost: number;
   location: string;
+  serialNumber?: string;
+  brand?: string;
 }
 
 export interface Approval {
@@ -267,7 +289,7 @@ export interface Supplier {
   businessName: string;
   commercialName: string;
   rfc: string;
-  category: 'acero_mallas' | 'tuberia_postes' | 'cemento_agregados' | 'ferreteria_accesorios' | 'fletes_logistica' | 'seguridad_herramientas' | 'servicios';
+  category: string; // Permite categorías predeterminadas y personalizadas
   contactName: string;
   phone: string;
   email: string;
@@ -277,13 +299,55 @@ export interface Supplier {
   creditDays: number;
   creditLimit: number;
   currentBalance: number;
+  // Cuenta Bancaria Principal
   bankName?: string;
   bankAccount?: string;
   bankClabe?: string;
+  bankBeneficiary?: string;
+  // Cuenta Bancaria Secundaria / Adicional
+  bankName2?: string;
+  bankAccount2?: string;
+  bankClabe2?: string;
+  bankBeneficiary2?: string;
   status: 'activo' | 'inactivo' | 'bloqueado';
   rating?: number;
   notes?: string;
   createdAt: string;
+}
+
+export interface FieldExpense {
+  id: string;
+  folio: string;
+  date: string;
+  concept: string;
+  category: 'combustible' | 'material_menor' | 'comidas_viaticos' | 'peajes' | 'herramientas' | 'otro' | 'combustibles' | 'alimentos_viaticos' | 'ferreteria_urgente' | 'materiales_campo' | 'fletes_maniobras' | 'otros';
+  paymentMethod: 'efectivo' | 'transferencia' | 'tarjeta_debito' | 'cheque';
+  amount: number;
+  registeredBy: string;
+  projectId?: string;
+  projectFolio?: string;
+  crewName?: string;
+  receiptPhotoUrl?: string;
+  notes?: string;
+  status: 'pendiente_cotejo' | 'cotejado' | 'observacion';
+  invoiceNumber?: string;
+  createdAt: string;
+}
+
+export interface ToolMovement {
+  id: string;
+  folio: string;
+  toolId: string;
+  toolName: string;
+  type: 'entrega_salida' | 'devolucion_entrada';
+  date: string;
+  crewName: string;
+  responsibleName: string;
+  quantity: number;
+  condition: 'excelente' | 'bueno' | 'regular' | 'danado' | 'faltante';
+  notes?: string;
+  receivedBy: string;
+  signature?: string;
 }
 
 export interface SimpleReceipt {
@@ -361,6 +425,7 @@ export interface DailyWorkLog {
   soilConditions: 'Terreno limpio / Suave' | 'Roca / Difícil' | 'Barda / Cimentación previa' | 'Desnivel pronunciado';
   workDoneDescription: string;
   incidentsOrDelays?: string;
+  locationOrAddress?: string; // Domicilio o ubicación de la obra
   leadSignature: string; // Firma táctil en base64
   inspectorOrClientSignature?: string;
   photos?: string[];
@@ -433,6 +498,18 @@ export interface Employee {
   status: 'activo' | 'vacaciones' | 'incapacidad' | 'baja';
   photoUrl?: string;
   notes?: string;
+  // Información de Contrato Laboral
+  contractType?: 'determinado' | 'indeterminado' | 'obra_determinada' | 'periodo_prueba';
+  contractDurationMonths?: number;
+  contractStartDate?: string;
+  contractEndDate?: string;
+  contractSigned?: boolean;
+  contractNotes?: string;
+  // Cuentas Bancarias para Nómina
+  bankName?: string;
+  bankAccount?: string;
+  bankClabe?: string;
+  bankBeneficiary?: string;
   username?: string;
   password?: string;
   assignedRole?: RoleType;

@@ -31,7 +31,7 @@ interface SuppliersViewProps {
   onNavigateModule?: (moduleId: string) => void;
 }
 
-const CATEGORY_LABELS: Record<Supplier['category'], { label: string; color: string }> = {
+const DEFAULT_CATEGORY_LABELS: Record<string, { label: string; color: string }> = {
   acero_mallas: { label: 'Malla & Acero', color: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
   tuberia_postes: { label: 'Tubería & Postes', color: 'bg-blue-100 text-blue-800 border-blue-200' },
   cemento_agregados: { label: 'Cemento & Agregados', color: 'bg-amber-100 text-amber-800 border-amber-200' },
@@ -42,7 +42,26 @@ const CATEGORY_LABELS: Record<Supplier['category'], { label: string; color: stri
 };
 
 export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }) => {
-  const { suppliers, addSupplier, updateSupplier, deleteSupplier, accountsPayable } = useMallaesa();
+  const {
+    suppliers,
+    supplierCategories,
+    addSupplierCategory,
+    addSupplier,
+    updateSupplier,
+    deleteSupplier,
+    accountsPayable
+  } = useMallaesa();
+
+  // Helper de badges para categorías
+  const getCategoryBadge = (catKey: string) => {
+    if (DEFAULT_CATEGORY_LABELS[catKey]) {
+      return DEFAULT_CATEGORY_LABELS[catKey];
+    }
+    return {
+      label: catKey,
+      color: 'bg-stone-100 text-stone-800 border-stone-300'
+    };
+  };
 
   // Filters
   const [searchTerm, setSearchTerm] = useState('');
@@ -54,6 +73,10 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [viewingSupplier, setViewingSupplier] = useState<Supplier | null>(null);
   const [copiedClabeId, setCopiedClabeId] = useState<string | null>(null);
+
+  // Nueva categoría personalizada inline
+  const [isAddingNewCat, setIsAddingNewCat] = useState(false);
+  const [newCatName, setNewCatName] = useState('');
 
   // Form State
   const initialFormState: Omit<Supplier, 'id' | 'createdAt'> = {
@@ -74,6 +97,11 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
     bankName: 'BBVA México',
     bankAccount: '',
     bankClabe: '',
+    bankBeneficiary: '',
+    bankName2: '',
+    bankAccount2: '',
+    bankClabe2: '',
+    bankBeneficiary2: '',
     status: 'activo',
     rating: 5,
     notes: ''
@@ -98,6 +126,15 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
       return matchesSearch && matchesCat && matchesStatus;
     });
   }, [suppliers, searchTerm, selectedCategory, selectedStatus]);
+
+  // Lista unificada de todas las categorías disponibles
+  const allCategories = useMemo(() => {
+    const set = new Set<string>();
+    Object.keys(DEFAULT_CATEGORY_LABELS).forEach(k => set.add(k));
+    supplierCategories?.forEach(c => set.add(c));
+    suppliers.forEach(s => set.add(s.category));
+    return Array.from(set);
+  }, [supplierCategories, suppliers]);
 
   // Financial KPI totals
   const totalCreditLimit = useMemo(() => {
@@ -126,6 +163,8 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
       code: `PROV-00${suppliers.length + 1}`
     });
     setEditingSupplier(null);
+    setIsAddingNewCat(false);
+    setNewCatName('');
     setIsCreateModalOpen(true);
   };
 
@@ -150,10 +189,17 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
       bankName: supplier.bankName || '',
       bankAccount: supplier.bankAccount || '',
       bankClabe: supplier.bankClabe || '',
+      bankBeneficiary: supplier.bankBeneficiary || '',
+      bankName2: supplier.bankName2 || '',
+      bankAccount2: supplier.bankAccount2 || '',
+      bankClabe2: supplier.bankClabe2 || '',
+      bankBeneficiary2: supplier.bankBeneficiary2 || '',
       status: supplier.status,
       rating: supplier.rating || 5,
       notes: supplier.notes || ''
     });
+    setIsAddingNewCat(false);
+    setNewCatName('');
     setIsCreateModalOpen(true);
   };
 
@@ -321,7 +367,8 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
           >
             Todas las Categorías ({suppliers.length})
           </button>
-          {Object.entries(CATEGORY_LABELS).map(([catKey, catInfo]) => {
+          {allCategories.map(catKey => {
+            const catBadge = getCategoryBadge(catKey);
             const count = suppliers.filter(s => s.category === catKey).length;
             const isSelected = selectedCategory === catKey;
             return (
@@ -334,7 +381,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
                     : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
                 }`}
               >
-                {catInfo.label} ({count})
+                {catBadge.label} ({count})
               </button>
             );
           })}
@@ -359,7 +406,7 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {filteredSuppliers.map(supplier => {
-            const catBadge = CATEGORY_LABELS[supplier.category] || CATEGORY_LABELS.servicios;
+            const catBadge = getCategoryBadge(supplier.category);
             const creditUsedPercent = supplier.creditLimit > 0
               ? Math.min(100, Math.round((supplier.currentBalance / supplier.creditLimit) * 100))
               : 0;
@@ -536,16 +583,16 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
           MODAL: CREAR / EDITAR PROVEEDOR
          ======================================================== */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-8 animate-fade-in">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-4">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl space-y-5 my-auto animate-fade-in">
+            <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <div>
                 <h3 className="text-lg font-black text-black flex items-center gap-2">
                   <Building2 className="w-5 h-5 text-stone-800" />
                   <span>{editingSupplier ? 'Editar Proveedor' : 'Registrar Nuevo Proveedor'}</span>
                 </h3>
                 <p className="text-xs text-stone-500 mt-0.5">
-                  Ingresa los datos fiscales, comerciales, de contacto y bancarios para pagos SPEI.
+                  Ingresa los datos fiscales, comerciales, de contacto y cuentas bancarias para pagos SPEI.
                 </p>
               </div>
               <button
@@ -613,20 +660,58 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">Categoría del Proveedor:</label>
-                    <select
-                      value={formData.category}
-                      onChange={e => setFormData({ ...formData, category: e.target.value as any })}
-                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold text-black"
-                    >
-                      <option value="acero_mallas">Malla Ciclónica & Alambre de Acero</option>
-                      <option value="tuberia_postes">Tubería Galvanizada & Postes</option>
-                      <option value="cemento_agregados">Cemento, Arena & Agregados</option>
-                      <option value="ferreteria_accesorios">Ferretería, Abrazaderas & Tornillería</option>
-                      <option value="fletes_logistica">Fletes & Maniobras de Carga</option>
-                      <option value="seguridad_herramientas">Cercos Eléctricos & Herramientas</option>
-                      <option value="servicios">Servicios Generales</option>
-                    </select>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="font-bold text-stone-700">Categoría del Proveedor:</label>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingNewCat(!isAddingNewCat)}
+                        className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>{isAddingNewCat ? 'Cerrar' : '+ Nueva Categoría'}</span>
+                      </button>
+                    </div>
+
+                    {isAddingNewCat ? (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={newCatName}
+                          onChange={e => setNewCatName(e.target.value)}
+                          placeholder="Nombre de la nueva categoría..."
+                          className="flex-1 p-2 bg-emerald-50 border border-emerald-300 rounded-lg font-semibold text-black"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (newCatName.trim()) {
+                              addSupplierCategory(newCatName.trim());
+                              setFormData({ ...formData, category: newCatName.trim() });
+                              setNewCatName('');
+                              setIsAddingNewCat(false);
+                            }
+                          }}
+                          className="px-3 py-2 bg-emerald-700 text-white rounded-lg font-bold hover:bg-emerald-800 transition"
+                        >
+                          Guardar
+                        </button>
+                      </div>
+                    ) : (
+                      <select
+                        value={formData.category}
+                        onChange={e => setFormData({ ...formData, category: e.target.value })}
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold text-black"
+                      >
+                        {allCategories.map(catKey => {
+                          const badge = getCategoryBadge(catKey);
+                          return (
+                            <option key={catKey} value={catKey}>
+                              {badge.label}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    )}
                   </div>
 
                   <div>
@@ -718,9 +803,9 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
               </div>
 
               {/* Sección 3: Condiciones Financieras y Crédito */}
-              <div className="space-y-3 pt-2">
+              <div className="space-y-4 pt-2">
                 <h4 className="font-bold text-stone-900 uppercase text-[11px] tracking-wider border-b border-stone-100 pb-1">
-                  3. Crédito Comercial y Datos Bancarios (SPEI)
+                  3. Crédito Comercial y Cuentas Bancarias (SPEI)
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
@@ -762,37 +847,117 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-bold text-stone-700 mb-1">Banco Receptor:</label>
-                    <input
-                      type="text"
-                      value={formData.bankName}
-                      onChange={e => setFormData({ ...formData, bankName: e.target.value })}
-                      placeholder="BBVA / Banorte / Santander..."
-                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold text-black"
-                    />
+                {/* Cuenta Bancaria Principal (Cuenta 1) */}
+                <div className="bg-stone-50 border border-stone-200 rounded-xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-stone-900 text-[11px] flex items-center gap-1.5">
+                      <CreditCard className="w-4 h-4 text-emerald-700" />
+                      Cuenta Bancaria Principal (Cuenta 1)
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded">
+                      Predeterminada SPEI
+                    </span>
                   </div>
-                  <div>
-                    <label className="block font-bold text-stone-700 mb-1">No. de Cuenta Bancaria:</label>
-                    <input
-                      type="text"
-                      value={formData.bankAccount}
-                      onChange={e => setFormData({ ...formData, bankAccount: e.target.value })}
-                      placeholder="0192837465"
-                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-mono text-black"
-                    />
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">Banco Receptor:</label>
+                      <input
+                        type="text"
+                        value={formData.bankName}
+                        onChange={e => setFormData({ ...formData, bankName: e.target.value })}
+                        placeholder="Ej. BBVA México"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold text-black"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">Beneficiario / Titular:</label>
+                      <input
+                        type="text"
+                        value={formData.bankBeneficiary || ''}
+                        onChange={e => setFormData({ ...formData, bankBeneficiary: e.target.value })}
+                        placeholder="Nombre titular"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg text-black font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">No. de Cuenta:</label>
+                      <input
+                        type="text"
+                        value={formData.bankAccount}
+                        onChange={e => setFormData({ ...formData, bankAccount: e.target.value })}
+                        placeholder="0192837465"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-mono text-black"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">CLABE Interbancaria (18 d.):</label>
+                      <input
+                        type="text"
+                        maxLength={18}
+                        value={formData.bankClabe}
+                        onChange={e => setFormData({ ...formData, bankClabe: e.target.value.replace(/[^0-9]/g, '') })}
+                        placeholder="18 dígitos numéricos"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-black"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block font-bold text-stone-700 mb-1">CLABE Interbancaria (18 dígitos):</label>
-                    <input
-                      type="text"
-                      maxLength={18}
-                      value={formData.bankClabe}
-                      onChange={e => setFormData({ ...formData, bankClabe: e.target.value.replace(/[^0-9]/g, '') })}
-                      placeholder="012580001928374658"
-                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-black"
-                    />
+                </div>
+
+                {/* Cuenta Bancaria Adicional (Cuenta 2) */}
+                <div className="bg-blue-50/50 border border-blue-200 rounded-xl p-3.5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-blue-950 text-[11px] flex items-center gap-1.5">
+                      <CreditCard className="w-4 h-4 text-blue-700" />
+                      Cuenta Bancaria Adicional (Cuenta 2 - Alterna / Respaldo)
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-blue-100 text-blue-800 rounded">
+                      Opcional
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">Banco Receptor 2:</label>
+                      <input
+                        type="text"
+                        value={formData.bankName2 || ''}
+                        onChange={e => setFormData({ ...formData, bankName2: e.target.value })}
+                        placeholder="Ej. Banorte / Santander"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold text-black"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">Beneficiario / Titular 2:</label>
+                      <input
+                        type="text"
+                        value={formData.bankBeneficiary2 || ''}
+                        onChange={e => setFormData({ ...formData, bankBeneficiary2: e.target.value })}
+                        placeholder="Nombre titular 2"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg text-black font-semibold"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">No. de Cuenta 2:</label>
+                      <input
+                        type="text"
+                        value={formData.bankAccount2 || ''}
+                        onChange={e => setFormData({ ...formData, bankAccount2: e.target.value })}
+                        placeholder="Cuenta secundaria"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-mono text-black"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-stone-700 mb-1">CLABE 2 (18 dígitos):</label>
+                      <input
+                        type="text"
+                        maxLength={18}
+                        value={formData.bankClabe2 || ''}
+                        onChange={e => setFormData({ ...formData, bankClabe2: e.target.value.replace(/[^0-9]/g, '') })}
+                        placeholder="18 dígitos numéricos"
+                        className="w-full p-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-black"
+                      />
+                    </div>
                   </div>
                 </div>
 
@@ -925,6 +1090,58 @@ export const SuppliersView: React.FC<SuppliersViewProps> = ({ onNavigateModule }
                         </>
                       )}
                     </button>
+                  </div>
+                )}
+
+                {/* Cuenta Bancaria Adicional 2 en Ficha */}
+                {(viewingSupplier.bankName2 || viewingSupplier.bankClabe2 || viewingSupplier.bankAccount2) && (
+                  <div className="pt-3 border-t border-emerald-200/80 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-blue-900 uppercase">
+                        Cuenta Bancaria Adicional (Cuenta 2)
+                      </span>
+                      {viewingSupplier.bankBeneficiary2 && (
+                        <span className="text-[10px] text-stone-600">
+                          Titular: <strong className="text-black">{viewingSupplier.bankBeneficiary2}</strong>
+                        </span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <span className="text-emerald-700 text-[10px] block font-semibold">Banco 2:</span>
+                        <span className="font-bold text-emerald-950 text-sm">{viewingSupplier.bankName2 || 'N/A'}</span>
+                      </div>
+                      <div>
+                        <span className="text-emerald-700 text-[10px] block font-semibold">No. Cuenta 2:</span>
+                        <span className="font-mono font-bold text-emerald-950">{viewingSupplier.bankAccount2 || 'N/A'}</span>
+                      </div>
+                    </div>
+                    {viewingSupplier.bankClabe2 && (
+                      <div className="pt-2 border-t border-emerald-200/60 flex items-center justify-between">
+                        <div>
+                          <span className="text-emerald-700 text-[10px] block font-semibold">CLABE 2:</span>
+                          <span className="font-mono font-black text-sm text-emerald-950">
+                            {viewingSupplier.bankClabe2}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleCopyClabe(viewingSupplier.bankClabe2 || '', `${viewingSupplier.id}-2`)}
+                          className="px-2.5 py-1 bg-blue-700 hover:bg-blue-800 text-white rounded-lg font-bold text-[11px] flex items-center gap-1 transition cursor-pointer"
+                        >
+                          {copiedClabeId === `${viewingSupplier.id}-2` ? (
+                            <>
+                              <Check className="w-3 h-3" />
+                              <span>Copiado</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3 h-3" />
+                              <span>Copiar CLABE 2</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

@@ -20,6 +20,8 @@ import {
   DailyWorkLog,
   VehicleLog,
   Supplier,
+  FieldExpense,
+  ToolMovement,
   ROLE_DEFAULT_MODULE,
   Employee,
   AttendanceRecord,
@@ -43,7 +45,9 @@ import {
   INITIAL_CUSTOMER_SERVICE_TICKETS,
   INITIAL_DAILY_WORK_LOGS,
   INITIAL_VEHICLE_LOGS,
-  INITIAL_SUPPLIERS
+  INITIAL_SUPPLIERS,
+  INITIAL_FIELD_EXPENSES,
+  INITIAL_TOOL_MOVEMENTS
 } from '../data/initialData';
 import { INITIAL_EMPLOYEES, INITIAL_ATTENDANCE } from '../data/initialEmployees';
 import { INITIAL_PRODUCTS } from '../data/initialProducts';
@@ -199,9 +203,29 @@ interface MallaesaContextType {
 
   // Catálogo de Proveedores
   suppliers: Supplier[];
+  supplierCategories: string[];
+  addSupplierCategory: (category: string) => void;
   addSupplier: (supplier: Omit<Supplier, 'id' | 'createdAt'>) => Supplier;
   updateSupplier: (id: string, updates: Partial<Supplier>) => void;
   deleteSupplier: (id: string) => void;
+
+  // Recibos Simples (Edición y Eliminación)
+  updateSimpleReceipt: (id: string, updates: Partial<SimpleReceipt>) => void;
+  deleteSimpleReceipt: (id: string) => void;
+
+  // Registro de Pagos en Campo y Gastos Mensuales
+  fieldExpenses: FieldExpense[];
+  addFieldExpense: (expense: Omit<FieldExpense, 'id' | 'folio' | 'createdAt'>) => FieldExpense;
+  updateFieldExpense: (id: string, updates: Partial<FieldExpense>) => void;
+  deleteFieldExpense: (id: string) => void;
+
+  // Control de Entrega y Devolución de Herramientas
+  toolMovements: ToolMovement[];
+  addToolMovement: (movement: Omit<ToolMovement, 'id' | 'folio'>) => ToolMovement;
+
+  // OTs: Entrega de Materiales y Acta de Conformidad
+  updateWorkOrderMaterialsSlip: (workOrderId: string, slip: WorkOrder['materialsDeliverySlip']) => void;
+  submitWorkOrderDeliveryCertificate: (workOrderId: string, certificateData: { clientSignature: string; clientName: string; signatureDate: string; satisfied: boolean; notes?: string }) => void;
 
   // Capital Humano, Asistencia y Horas Extras (Ley 40 Horas LFT)
   employees: Employee[];
@@ -261,8 +285,24 @@ const STORAGE_KEYS = {
   EMPLOYEES: 'mallaesa_employees',
   ATTENDANCE: 'mallaesa_attendance',
   WEEKLY_HOURS_LIMIT: 'mallaesa_weekly_hours_limit',
-  PRODUCTS: 'mallaesa_products_v3'
+  PRODUCTS: 'mallaesa_products_v3',
+  FIELD_EXPENSES: 'mallaesa_field_expenses',
+  TOOL_MOVEMENTS: 'mallaesa_tool_movements',
+  SUPPLIER_CATEGORIES: 'mallaesa_supplier_categories'
 };
+
+const DEFAULT_SUPPLIER_CATEGORIES: string[] = [
+  'Malla Ciclónica',
+  'Tubería y Acero',
+  'Alambre y Concertina',
+  'Ferretería y Accesorios',
+  'Cercos Eléctricos',
+  'Concreto y Cimentación',
+  'Pintura y Galvanizado',
+  'Herramientas y Maquinaria',
+  'Transporte y Fletes',
+  'Servicios Generales'
+];
 
 export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<AppUser | null>(() => {
@@ -431,6 +471,40 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return saved ? JSON.parse(saved) : INITIAL_SUPPLIERS;
   });
 
+  const [supplierCategories, setSupplierCategories] = useState<string[]>(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.SUPPLIER_CATEGORIES);
+    return saved ? JSON.parse(saved) : DEFAULT_SUPPLIER_CATEGORIES;
+  });
+
+  const addSupplierCategory = (category: string) => {
+    const trimmed = category.trim();
+    if (!trimmed) return;
+    setSupplierCategories(prev => {
+      if (prev.includes(trimmed)) return prev;
+      const updated = [...prev, trimmed];
+      localStorage.setItem(STORAGE_KEYS.SUPPLIER_CATEGORIES, JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const [fieldExpenses, setFieldExpenses] = useState<FieldExpense[]>(() => {
+    if (localStorage.getItem(STORAGE_KEYS.NO_SAMPLE) === 'true') {
+      const saved = localStorage.getItem(STORAGE_KEYS.FIELD_EXPENSES);
+      return saved ? JSON.parse(saved) : [];
+    }
+    const saved = localStorage.getItem(STORAGE_KEYS.FIELD_EXPENSES);
+    return saved ? JSON.parse(saved) : INITIAL_FIELD_EXPENSES;
+  });
+
+  const [toolMovements, setToolMovements] = useState<ToolMovement[]>(() => {
+    if (localStorage.getItem(STORAGE_KEYS.NO_SAMPLE) === 'true') {
+      const saved = localStorage.getItem(STORAGE_KEYS.TOOL_MOVEMENTS);
+      return saved ? JSON.parse(saved) : [];
+    }
+    const saved = localStorage.getItem(STORAGE_KEYS.TOOL_MOVEMENTS);
+    return saved ? JSON.parse(saved) : INITIAL_TOOL_MOVEMENTS;
+  });
+
   const [employees, setEmployees] = useState<Employee[]>(() => {
     if (localStorage.getItem(STORAGE_KEYS.NO_SAMPLE) === 'true') {
       const saved = localStorage.getItem(STORAGE_KEYS.EMPLOYEES);
@@ -574,6 +648,18 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(attendanceRecords));
   }, [attendanceRecords]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.FIELD_EXPENSES, JSON.stringify(fieldExpenses));
+  }, [fieldExpenses]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.TOOL_MOVEMENTS, JSON.stringify(toolMovements));
+  }, [toolMovements]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEYS.SUPPLIER_CATEGORIES, JSON.stringify(supplierCategories));
+  }, [supplierCategories]);
 
   const [isSupabaseConnected, setIsSupabaseConnected] = useState<boolean>(false);
 
@@ -955,6 +1041,8 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSuppliers([]);
     setEmployees([]);
     setAttendanceRecords([]);
+    setFieldExpenses([]);
+    setToolMovements([]);
 
     // Marca persistente en localStorage para que NUNCA vuelvan a cargar datos demo
     setNoSampleDataModeState(true);
@@ -987,7 +1075,9 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       'daily_work_logs',
       'vehicle_logs',
       'customer_service_tickets',
-      'warehouse_movements'
+      'warehouse_movements',
+      'field_expenses',
+      'tool_movements'
     ];
     tables.forEach(tbl => clearTableInSupabase(tbl));
   };
@@ -1013,6 +1103,9 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSuppliers(INITIAL_SUPPLIERS);
     setEmployees(INITIAL_EMPLOYEES);
     setAttendanceRecords(INITIAL_ATTENDANCE);
+    setFieldExpenses(INITIAL_FIELD_EXPENSES);
+    setToolMovements(INITIAL_TOOL_MOVEMENTS);
+    setSupplierCategories(DEFAULT_SUPPLIER_CATEGORIES);
     setWeeklyHoursLimitState(40);
     setDirectorTargetMarginState(36.5);
     localStorage.setItem(STORAGE_KEYS.DIRECTOR_TARGET_MARGIN, '36.5');
@@ -1020,6 +1113,9 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem(STORAGE_KEYS.SUPPLIERS, JSON.stringify(INITIAL_SUPPLIERS));
     localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(INITIAL_EMPLOYEES));
     localStorage.setItem(STORAGE_KEYS.ATTENDANCE, JSON.stringify(INITIAL_ATTENDANCE));
+    localStorage.setItem(STORAGE_KEYS.FIELD_EXPENSES, JSON.stringify(INITIAL_FIELD_EXPENSES));
+    localStorage.setItem(STORAGE_KEYS.TOOL_MOVEMENTS, JSON.stringify(INITIAL_TOOL_MOVEMENTS));
+    localStorage.setItem(STORAGE_KEYS.SUPPLIER_CATEGORIES, JSON.stringify(DEFAULT_SUPPLIER_CATEGORIES));
 
     // Guardar datos iniciales en Supabase
     INITIAL_EMPLOYEES.forEach(emp => saveToSupabase('employees', emp));
@@ -1027,6 +1123,8 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     INITIAL_SUPPLIERS.forEach(sup => saveToSupabase('suppliers', sup));
     INITIAL_FORMAL_QUOTES.forEach(q => saveToSupabase('formal_quotes', q));
     INITIAL_PROJECTS.forEach(p => saveToSupabase('projects', p));
+    INITIAL_FIELD_EXPENSES.forEach(fe => saveToSupabase('field_expenses', fe));
+    INITIAL_TOOL_MOVEMENTS.forEach(tm => saveToSupabase('tool_movements', tm));
   };
 
   const deleteProject = (id: string) => {
@@ -1613,6 +1711,42 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   };
 
+  const updateWorkOrderMaterialsSlip = (workOrderId: string, slip: WorkOrder['materialsDeliverySlip']) => {
+    setWorkOrders(prev => prev.map(wo => {
+      if (wo.id === workOrderId) {
+        const updated = { ...wo, materialsDeliverySlip: slip };
+        saveToSupabase('work_orders', updated);
+        return updated;
+      }
+      return wo;
+    }));
+  };
+
+  const submitWorkOrderDeliveryCertificate = (
+    workOrderId: string,
+    data: { clientSignature: string; clientName: string; signatureDate: string; satisfied: boolean; notes?: string }
+  ) => {
+    const certFolio = `ACTA-ENT-${Math.floor(1000 + Math.random() * 9000)}`;
+    setWorkOrders(prev => prev.map(wo => {
+      if (wo.id === workOrderId) {
+        const updated: WorkOrder = {
+          ...wo,
+          status: 'finalizada' as const,
+          deliveryCertificateFolio: certFolio,
+          deliveryCertificateSigned: true,
+          deliveryCertificateSignerName: data.clientName,
+          deliveryCertificateDate: data.signatureDate,
+          deliveryCertificateSatisfaction: data.satisfied ? 'total' : 'con_observaciones',
+          deliveryCertificateNotes: data.notes || '',
+          clientSignature: data.clientSignature || wo.clientSignature
+        };
+        saveToSupabase('work_orders', updated);
+        return updated;
+      }
+      return wo;
+    }));
+  };
+
   // Phase 5 Final: Register final 50% balance and finish project
   const registerFinalPayment = (projectId: string, paymentWay: Invoice['paymentWay'], rfc: string): Invoice => {
     const now = new Date().toISOString().replace('T', ' ').substring(0, 16);
@@ -1924,6 +2058,22 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return newReceipt;
   };
 
+  const updateSimpleReceipt = (id: string, updates: Partial<SimpleReceipt>) => {
+    setSimpleReceipts(prev => prev.map(r => {
+      if (r.id === id) {
+        const updated = { ...r, ...updates };
+        saveToSupabase('simple_receipts', updated);
+        return updated;
+      }
+      return r;
+    }));
+  };
+
+  const deleteSimpleReceipt = (id: string) => {
+    setSimpleReceipts(prev => prev.filter(r => r.id !== id));
+    deleteFromSupabase('simple_receipts', id);
+  };
+
   // Almacén: Movimientos
   const registerWarehouseMovement = (data: Omit<WarehouseMovement, 'id' | 'folio'>): WarehouseMovement => {
     const folio = data.type === 'egreso_obra'
@@ -2098,6 +2248,67 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const deleteSupplier = (id: string) => {
     setSuppliers(prev => prev.filter(s => s.id !== id));
     deleteFromSupabase('suppliers', id);
+  };
+
+  // Pagos en Campo y Gastos Mensuales
+  const addFieldExpense = (expenseData: Omit<FieldExpense, 'id' | 'folio' | 'createdAt'>): FieldExpense => {
+    const folio = `GAS-CAM-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newExpense: FieldExpense = {
+      ...expenseData,
+      id: `fe-${Date.now()}`,
+      folio,
+      createdAt: new Date().toISOString()
+    };
+    setFieldExpenses(prev => [newExpense, ...prev]);
+    saveToSupabase('field_expenses', newExpense);
+    return newExpense;
+  };
+
+  const updateFieldExpense = (id: string, updates: Partial<FieldExpense>) => {
+    setFieldExpenses(prev => prev.map(e => {
+      if (e.id === id) {
+        const updated = { ...e, ...updates };
+        saveToSupabase('field_expenses', updated);
+        return updated;
+      }
+      return e;
+    }));
+  };
+
+  const deleteFieldExpense = (id: string) => {
+    setFieldExpenses(prev => prev.filter(e => e.id !== id));
+    deleteFromSupabase('field_expenses', id);
+  };
+
+  // Control de Entrega y Devolución de Herramientas
+  const addToolMovement = (data: Omit<ToolMovement, 'id' | 'folio'>): ToolMovement => {
+    const prefix = data.type === 'entrega_salida' ? 'HERR-SAL' : 'HERR-DEV';
+    const folio = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const newMovement: ToolMovement = {
+      ...data,
+      id: `tm-${Date.now()}`,
+      folio
+    };
+    setToolMovements(prev => [newMovement, ...prev]);
+    saveToSupabase('tool_movements', newMovement);
+
+    if (data.toolId) {
+      setInventory(prev => prev.map(inv => {
+        if (inv.id === data.toolId) {
+          let updatedStock = inv.stock;
+          if (data.type === 'entrega_salida') {
+            updatedStock = Math.max(0, inv.stock - data.quantity);
+          } else {
+            updatedStock = inv.stock + data.quantity;
+          }
+          const updatedInv = { ...inv, stock: updatedStock };
+          saveToSupabase('inventory', updatedInv);
+          return updatedInv;
+        }
+        return inv;
+      }));
+    }
+    return newMovement;
   };
 
   // Helper para cálculo diario de horas y horas extras (>8h)
@@ -2413,9 +2624,22 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         dailyWorkLogs,
         vehicleLogs,
         suppliers,
+        supplierCategories,
+        addSupplierCategory,
         addSupplier,
         updateSupplier,
         deleteSupplier,
+        // Pagos en Campo y Gastos Mensuales
+        fieldExpenses,
+        addFieldExpense,
+        updateFieldExpense,
+        deleteFieldExpense,
+        // Control de Herramientas
+        toolMovements,
+        addToolMovement,
+        // OTs materiales y acta de entrega
+        updateWorkOrderMaterialsSlip,
+        submitWorkOrderDeliveryCertificate,
         employees,
         attendanceRecords,
         weeklyHoursLimit,
@@ -2453,6 +2677,8 @@ export const MallaesaProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         createAccountsPayable,
         registerAccountsPayablePayment,
         createSimpleReceipt,
+        updateSimpleReceipt,
+        deleteSimpleReceipt,
         registerWarehouseMovement,
         createCustomerServiceTicket,
         updateCustomerServiceTicketStatus,

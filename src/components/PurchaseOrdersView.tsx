@@ -153,23 +153,33 @@ export const PurchaseOrdersView: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in">
-      {/* Encabezado */}
+      {/* Encabezado con Logotipo Oficial */}
       <div className="bg-white border border-stone-200 rounded-2xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#898A82]">
-              Compras & Suministro de Acero
-            </span>
-            <span className="text-xs font-bold px-2.5 py-0.5 bg-black text-white rounded-full">
-              Módulo Oficial
-            </span>
+        <div className="flex items-start sm:items-center gap-4">
+          <img
+            src="/mallaesalogo.png"
+            alt="MALLAESA"
+            className="h-12 w-auto object-contain shrink-0"
+            onError={(e) => {
+              (e.currentTarget as HTMLImageElement).src = 'https://appdesignproyectos.com/mallaesalogo.png';
+            }}
+          />
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#898A82]">
+                Compras & Suministro de Acero
+              </span>
+              <span className="text-xs font-bold px-2.5 py-0.5 bg-black text-white rounded-full">
+                Módulo Oficial
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-black mt-1">
+              Órdenes de Compra a Proveedores (OC)
+            </h1>
+            <p className="text-xs sm:text-sm text-stone-600 mt-1 max-w-2xl leading-relaxed">
+              Generación y autorización de pedidos a fabricantes (Ternium, Deacero, tubería, concertinas). Al recibirse en patio, el sistema ingresa automáticamente el material al inventario.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-black mt-1">
-            Órdenes de Compra a Proveedores (OC)
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-600 mt-1 max-w-2xl leading-relaxed">
-            Generación y autorización de pedidos a fabricantes (Ternium, Deacero, tubería, concertinas). Al recibirse en patio, el sistema ingresa automáticamente el material al inventario.
-          </p>
         </div>
 
         <button
@@ -570,20 +580,30 @@ export const PurchaseOrdersView: React.FC = () => {
 
       {/* Modal de Previsualización Formal de la OC */}
       {previewPO && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 space-y-4 border border-stone-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:p-0 print:bg-white print:fixed print:inset-0">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-4 border border-stone-200 print:shadow-none print:border-none print:max-w-none">
             <div className="flex justify-between items-start border-b border-stone-200 pb-3">
-              <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#898A82]">
-                  DOCUMENTO OFICIAL DE COMPRA
-                </span>
-                <h3 className="text-lg font-black text-black">
-                  {previewPO.folio}
-                </h3>
+              <div className="flex items-center gap-3">
+                <img
+                  src="/mallaesalogo.png"
+                  alt="MALLAESA"
+                  className="h-10 w-auto object-contain"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = 'https://appdesignproyectos.com/mallaesalogo.png';
+                  }}
+                />
+                <div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#898A82]">
+                    ORDEN DE COMPRA OFICIAL • MALLAESA
+                  </span>
+                  <h3 className="text-lg font-black text-black">
+                    {previewPO.folio}
+                  </h3>
+                </div>
               </div>
               <button
                 onClick={() => setPreviewPO(null)}
-                className="text-stone-400 hover:text-black font-bold text-sm cursor-pointer p-1"
+                className="text-stone-400 hover:text-black font-bold text-sm cursor-pointer p-1 print:hidden"
               >
                 ✕
               </button>

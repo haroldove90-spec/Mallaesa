@@ -14,7 +14,9 @@ import {
   CustomerServiceTicket,
   DailyWorkLog,
   VehicleLog,
-  Supplier
+  Supplier,
+  FieldExpense,
+  ToolMovement
 } from '../types';
 
 export const INITIAL_CREWS: CrewMember[] = [
@@ -49,6 +51,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-1',
     code: 'MC-200-105',
     name: 'Rollo Malla Ciclónica Calibre 10.5 (2.00m x 20m)',
+    itemType: 'materia_prima',
     category: 'malla',
     stock: 28,
     minStock: 10,
@@ -60,6 +63,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-2',
     code: 'MC-150-105',
     name: 'Rollo Malla Ciclónica Calibre 10.5 (1.50m x 20m)',
+    itemType: 'materia_prima',
     category: 'malla',
     stock: 14,
     minStock: 8,
@@ -71,6 +75,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-3',
     code: 'POST-48-250',
     name: 'Poste de Línea Galvanizado 48mm x 2.50m',
+    itemType: 'materia_prima',
     category: 'postes',
     stock: 140,
     minStock: 50,
@@ -82,6 +87,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-4',
     code: 'POST-ESQ-60',
     name: 'Poste Esquinero Reforzado 60mm x 2.70m',
+    itemType: 'materia_prima',
     category: 'postes',
     stock: 42,
     minStock: 20,
@@ -93,6 +99,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-5',
     code: 'TUB-SUP-38',
     name: 'Tubo Superior / Marco 38mm x 6.00m',
+    itemType: 'materia_prima',
     category: 'postes',
     stock: 85,
     minStock: 30,
@@ -104,6 +111,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-6',
     code: 'CONC-ARP-45',
     name: 'Concertina Helicoidal Arpón Galvanizada 45cm (8m)',
+    itemType: 'materia_prima',
     category: 'concertina',
     stock: 6, // ALERT MINIMUM STOCK
     minStock: 15,
@@ -115,6 +123,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-7',
     code: 'ALAM-PUAS-300',
     name: 'Alambre de Púas Galvanizado Calibre 12.5 (300m)',
+    itemType: 'materia_prima',
     category: 'concertina',
     stock: 19,
     minStock: 10,
@@ -126,6 +135,7 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-8',
     code: 'ABRAZ-48',
     name: 'Abrazadera de Tensión y Arranque 48mm',
+    itemType: 'materia_prima',
     category: 'accesorios',
     stock: 450,
     minStock: 100,
@@ -137,12 +147,83 @@ export const INITIAL_INVENTORY: InventoryItem[] = [
     id: 'inv-9',
     code: 'CEM-TOLT-50',
     name: 'Saco Cemento Gris Tolteca 50kg para Anclajes',
+    itemType: 'materia_prima',
     category: 'construccion',
     stock: 55,
     minStock: 25,
     unit: 'Saco 50kg',
     unitCost: 245,
     location: 'Patio de Grava G-01'
+  },
+  // Herramientas y Equipos de Trabajo
+  {
+    id: 'inv-10',
+    code: 'HR-SOLD-200',
+    name: 'Soldadora Inversora Portátil 200A para Campo',
+    itemType: 'herramienta_equipo',
+    category: 'herramienta_electrica',
+    stock: 4,
+    minStock: 2,
+    unit: 'Equipo',
+    unitCost: 6850,
+    location: 'Bodega de Herramientas H-01',
+    brand: 'Miller / Infra',
+    serialNumber: 'MIL-2026-9041'
+  },
+  {
+    id: 'inv-11',
+    code: 'HR-TENS-SAPO',
+    name: 'Tensionador Mecánico Tipo Sapo para Malla Ciclónica',
+    itemType: 'herramienta_equipo',
+    category: 'herramienta_manual',
+    stock: 8,
+    minStock: 4,
+    unit: 'Pieza',
+    unitCost: 1850,
+    location: 'Bodega de Herramientas H-02',
+    brand: 'Klein Tools',
+    serialNumber: 'KLN-7712'
+  },
+  {
+    id: 'inv-12',
+    code: 'HR-GEN-6500',
+    name: 'Generador Eléctrico a Gasolina 6500W',
+    itemType: 'herramienta_equipo',
+    category: 'herramienta_electrica',
+    stock: 3,
+    minStock: 1,
+    unit: 'Equipo',
+    unitCost: 14200,
+    location: 'Área de Maquinaria M-01',
+    brand: 'Honda Industrial',
+    serialNumber: 'HON-6500-881'
+  },
+  {
+    id: 'inv-13',
+    code: 'HR-ROTO-1500',
+    name: 'Rotomartillo Demoledor SDS-Max 1500W para Roca y Concreto',
+    itemType: 'herramienta_equipo',
+    category: 'herramienta_electrica',
+    stock: 5,
+    minStock: 2,
+    unit: 'Equipo',
+    unitCost: 8900,
+    location: 'Bodega de Herramientas H-03',
+    brand: 'Bosch Professional',
+    serialNumber: 'BSH-1500-349'
+  },
+  {
+    id: 'inv-14',
+    code: 'HR-CORTA-36',
+    name: 'Cortapernos Industrial 36 Pulgadas para Alambre y Malla',
+    itemType: 'herramienta_equipo',
+    category: 'herramienta_manual',
+    stock: 10,
+    minStock: 3,
+    unit: 'Pieza',
+    unitCost: 980,
+    location: 'Bodega de Herramientas H-04',
+    brand: 'Truper Pro'
   }
 ];
 
@@ -1234,6 +1315,102 @@ export const INITIAL_SUPPLIERS: Supplier[] = [
     rating: 5,
     notes: 'Energizadores microprocesados, aisladores de paso, letreros de advertencia y cables de doble aislamiento para cercos eléctricos.',
     createdAt: '2026-03-22 16:45'
+  }
+];
+
+export const INITIAL_FIELD_EXPENSES: FieldExpense[] = [
+  {
+    id: 'fexp-1',
+    folio: 'GAS-CAMPO-2026-01',
+    date: '2026-10-12',
+    concept: 'Carga de diésel para generador de soldadora en obra',
+    category: 'combustible',
+    paymentMethod: 'tarjeta_debito',
+    amount: 850,
+    registeredBy: 'Roberto Mendoza (Supervisor Cuadrilla Alfa)',
+    projectId: 'proj-0841',
+    projectFolio: 'COT-2026-0841',
+    crewName: 'Cuadrilla Alfa',
+    receiptPhotoUrl: 'https://images.unsplash.com/photo-1559297434-fae8a1916a79?w=600&auto=format&fit=crop&q=80',
+    notes: 'Ticket OXXO Gas No. 89412 - Se compró para avance de soldadura en barda perimetral',
+    status: 'cotejado',
+    invoiceNumber: 'FAC-OGAS-8812',
+    createdAt: '2026-10-12 11:30'
+  },
+  {
+    id: 'fexp-2',
+    folio: 'GAS-CAMPO-2026-02',
+    date: '2026-10-14',
+    concept: 'Brocas para concreto y taquetes de fijación rápida urgentes',
+    category: 'material_menor',
+    paymentMethod: 'efectivo',
+    amount: 420,
+    registeredBy: 'Eduardo Valenzuela (Supervisor Cuadrilla Beta)',
+    projectId: 'proj-0840',
+    projectFolio: 'COT-2026-0840',
+    crewName: 'Cuadrilla Beta',
+    notes: 'Compra en ferretería local por terreno con piedra dura',
+    status: 'pendiente_cotejo',
+    createdAt: '2026-10-14 14:20'
+  },
+  {
+    id: 'fexp-3',
+    folio: 'GAS-CAMPO-2026-03',
+    date: '2026-10-18',
+    concept: 'Pago de peaje caseta autopista Saltillo-Monterrey cuadrilla',
+    category: 'peajes',
+    paymentMethod: 'efectivo',
+    amount: 280,
+    registeredBy: 'Roberto Mendoza (Supervisor Cuadrilla Alfa)',
+    crewName: 'Cuadrilla Alfa',
+    notes: 'Traslado foráneo para entrega de cerco',
+    status: 'cotejado',
+    createdAt: '2026-10-18 09:00'
+  }
+];
+
+export const INITIAL_TOOL_MOVEMENTS: ToolMovement[] = [
+  {
+    id: 'tmov-1',
+    folio: 'VALE-HR-2026-001',
+    toolId: 'inv-10',
+    toolName: 'Soldadora Inversora Portátil 200A para Campo',
+    type: 'entrega_salida',
+    date: '2026-10-11 07:45',
+    crewName: 'Cuadrilla Alfa',
+    responsibleName: 'Roberto Mendoza',
+    quantity: 1,
+    condition: 'excelente',
+    notes: 'Salida para obra Carretera Nacional con cables y careta electrónica',
+    receivedBy: 'Martín Almaguer (Almacén Central)'
+  },
+  {
+    id: 'tmov-2',
+    folio: 'VALE-HR-2026-002',
+    toolId: 'inv-10',
+    toolName: 'Soldadora Inversora Portátil 200A para Campo',
+    type: 'devolucion_entrada',
+    date: '2026-10-13 17:30',
+    crewName: 'Cuadrilla Alfa',
+    responsibleName: 'Roberto Mendoza',
+    quantity: 1,
+    condition: 'bueno',
+    notes: 'Devolución al almacén en buen estado y probada',
+    receivedBy: 'Martín Almaguer (Almacén Central)'
+  },
+  {
+    id: 'tmov-3',
+    folio: 'VALE-HR-2026-003',
+    toolId: 'inv-11',
+    toolName: 'Tensionador Mecánico Tipo Sapo para Malla Ciclónica',
+    type: 'entrega_salida',
+    date: '2026-10-14 08:00',
+    crewName: 'Cuadrilla Beta',
+    responsibleName: 'Eduardo Valenzuela',
+    quantity: 2,
+    condition: 'bueno',
+    notes: 'En resguardo para instalación en rancho',
+    receivedBy: 'Martín Almaguer (Almacén Central)'
   }
 ];
 

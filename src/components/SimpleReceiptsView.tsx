@@ -19,7 +19,10 @@ import {
   ShieldCheck,
   Globe,
   MessageCircle,
-  ExternalLink
+  ExternalLink,
+  Edit,
+  Trash2,
+  X
 } from 'lucide-react';
 
 export const MALLAESA_BRANCHES = [
@@ -62,12 +65,15 @@ export const SimpleReceiptsView: React.FC = () => {
   const {
     simpleReceipts,
     createSimpleReceipt,
+    updateSimpleReceipt,
+    deleteSimpleReceipt,
     projects
   } = useMallaesa();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('todos');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingReceipt, setEditingReceipt] = useState<SimpleReceipt | null>(null);
   const [selectedReceipt, setSelectedReceipt] = useState<SimpleReceipt | null>(null);
 
   // Form states for new receipt
@@ -102,6 +108,23 @@ export const SimpleReceiptsView: React.FC = () => {
     }
   };
 
+  const handleOpenEdit = (rec: SimpleReceipt) => {
+    setEditingReceipt(rec);
+    setSelectedProjectId(rec.projectId || '');
+    setSelectedBranch(rec.branch || 'Sucursal San Luis Potosí');
+    setClientName(rec.clientName);
+    setClientPhone(rec.clientPhone || '');
+    setClientAddress(rec.clientAddress || '');
+    setConcept(rec.concept);
+    setTotalProjectAmount(rec.totalProjectAmount);
+    setAmountPaid(rec.amountPaid);
+    setPaymentType(rec.paymentType);
+    setPaymentMethod(rec.paymentMethod);
+    setReference(rec.reference || '');
+    setNotes(rec.notes || '');
+    setIsModalOpen(true);
+  };
+
   const handleCreateReceipt = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clientName || amountPaid <= 0) {
@@ -110,6 +133,29 @@ export const SimpleReceiptsView: React.FC = () => {
     }
 
     const today = new Date().toISOString().split('T')[0];
+
+    if (editingReceipt) {
+      updateSimpleReceipt(editingReceipt.id, {
+        projectId: selectedProjectId || undefined,
+        clientName,
+        clientPhone,
+        clientAddress,
+        concept,
+        totalProjectAmount,
+        amountPaid,
+        remainingBalance,
+        paymentType,
+        paymentMethod,
+        reference: reference || editingReceipt.reference,
+        branch: selectedBranch,
+        notes
+      });
+      alert(`¡Recibo ${editingReceipt.folio} actualizado correctamente!`);
+      setIsModalOpen(false);
+      setEditingReceipt(null);
+      return;
+    }
+
     const newReceipt = createSimpleReceipt({
       projectId: selectedProjectId || undefined,
       clientName,
@@ -388,19 +434,29 @@ export const SimpleReceiptsView: React.FC = () => {
               <span className="text-[10px] text-stone-400">
                 Emitido por: {rec.issuedBy}
               </span>
-              <button
-                onClick={() => setSelectedReceipt(rec)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-black hover:bg-stone-800 text-white text-xs font-bold rounded-lg transition cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Ver / Imprimir Recibo</span>
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => handleOpenEdit(rec)}
+                  className="flex items-center gap-1 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition cursor-pointer"
+                  title="Editar Recibo"
+                >
+                  <Edit className="w-3.5 h-3.5 text-stone-600" />
+                  <span>Editar</span>
+                </button>
+                <button
+                  onClick={() => setSelectedReceipt(rec)}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-black hover:bg-stone-800 text-white text-xs font-bold rounded-lg transition cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Ver / Imprimir</span>
+                </button>
+              </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* Modal Emitir Recibo */}
+      {/* Modal Emitir / Editar Recibo */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 space-y-4 border border-stone-200 max-h-[90vh] overflow-y-auto">
@@ -410,7 +466,7 @@ export const SimpleReceiptsView: React.FC = () => {
                   MALLAESA • COBRANZA NO FISCAL
                 </span>
                 <h3 className="text-lg font-black text-black">
-                  Emitir Recibo de Pago
+                  {editingReceipt ? `Editar Recibo (${editingReceipt.folio})` : 'Emitir Recibo de Pago'}
                 </h3>
               </div>
               <button
@@ -591,7 +647,7 @@ export const SimpleReceiptsView: React.FC = () => {
                   type="submit"
                   className="px-5 py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition cursor-pointer shadow-md"
                 >
-                  Generar Recibo de Pago
+                  {editingReceipt ? 'Guardar Cambios del Recibo' : 'Generar Recibo de Pago'}
                 </button>
               </div>
             </form>
@@ -607,9 +663,12 @@ export const SimpleReceiptsView: React.FC = () => {
             <div className="flex justify-between items-start border-b-2 border-black pb-4">
               <div>
                 <img
-                  src="https://appdesignproyectos.com/mallaesalogo.png"
+                  src="/mallaesalogo.png"
                   alt="MALLAESA"
-                  className="h-10 w-auto object-contain mb-1"
+                  className="h-12 w-auto object-contain mb-1"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).src = 'https://appdesignproyectos.com/mallaesalogo.png';
+                  }}
                 />
                 <p className="text-[11px] text-stone-800 font-bold uppercase tracking-wider">
                   Mallaesa S.A. de C.V. • Seguridad Perimetral & Cercos
@@ -742,10 +801,21 @@ export const SimpleReceiptsView: React.FC = () => {
 
             <div className="flex justify-end gap-2 pt-2 border-t border-stone-200 print:hidden">
               <button
-                onClick={() => window.print()}
+                onClick={() => {
+                  const rec = selectedReceipt;
+                  setSelectedReceipt(null);
+                  handleOpenEdit(rec);
+                }}
                 className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer"
               >
-                <Printer className="w-4 h-4 text-stone-700" />
+                <Edit className="w-4 h-4 text-stone-700" />
+                <span>Editar Recibo</span>
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Printer className="w-4 h-4" />
                 <span>Imprimir / PDF</span>
               </button>
               <button

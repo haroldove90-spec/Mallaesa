@@ -84,8 +84,9 @@ export const ROLE_MODULES: Record<RoleType, NavItem[]> = {
     { id: 'ordenes', label: 'Órdenes de Trabajo (OT)', icon: <ClipboardList className="w-5 h-5" /> },
     { id: 'avance_diario', label: 'Avance Diario Cuadrillas', icon: <TrendingUp className="w-5 h-5" /> },
     { id: 'vehiculos', label: 'Control Vehicular & Flotilla', icon: <Truck className="w-5 h-5" /> },
+    { id: 'pagos_campo', label: 'Pagos en Campo (Tickets)', icon: <Receipt className="w-5 h-5 text-amber-600" /> },
     { id: 'almacen_movimientos', label: 'Ingresos y Egresos Almacén', icon: <ArrowDownUp className="w-5 h-5" /> },
-    { id: 'inventario', label: 'Control de Inventarios', icon: <Boxes className="w-5 h-5" /> },
+    { id: 'inventario', label: 'Inventario & Herramientas', icon: <Boxes className="w-5 h-5" /> },
     { id: 'campo', label: 'Bitácora & Firmas de Campo', icon: <Camera className="w-5 h-5" /> }
   ],
   administracion: [
@@ -93,10 +94,11 @@ export const ROLE_MODULES: Record<RoleType, NavItem[]> = {
     { id: 'cuentas', label: 'Cuentas por Cobrar', icon: <Receipt className="w-5 h-5" /> },
     { id: 'cuentas_pagar', label: 'Cuentas por Pagar (CxP)', icon: <CreditCard className="w-5 h-5" /> },
     { id: 'proveedores', label: 'Catálogo de Proveedores', icon: <Building2 className="w-5 h-5" /> },
+    { id: 'pagos_campo', label: 'Pagos en Campo & Gastos', icon: <Receipt className="w-5 h-5 text-emerald-600" /> },
     { id: 'recibos', label: 'Recibos Simples (Sin Factura)', icon: <FileText className="w-5 h-5" /> },
     { id: 'facturas', label: 'Facturación CFDI 4.0', icon: <FileCheck2 className="w-5 h-5" /> },
     { id: 'personal_asistencia', label: 'Personal & Asistencia 40h', icon: <UserCheck className="w-5 h-5 text-emerald-600" /> },
-    { id: 'gastos', label: 'Nómina & Gastos', icon: <Wallet className="w-5 h-5" /> }
+    { id: 'gastos', label: 'Nómina & Dispersión', icon: <Wallet className="w-5 h-5" /> }
   ]
 };
 
