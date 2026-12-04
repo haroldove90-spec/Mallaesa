@@ -1175,6 +1175,52 @@ CREATE TABLE IF NOT EXISTS public.products (
 CREATE INDEX IF NOT EXISTS idx_products_sku ON public.products(sku);
 CREATE INDEX IF NOT EXISTS idx_products_catalog_type ON public.products(catalog_type);
 
+-- 20. REGISTRO DE GASTOS Y TICKETS EN CAMPO
+CREATE TABLE IF NOT EXISTS public.field_expenses (
+    id TEXT PRIMARY KEY,
+    folio TEXT NOT NULL,
+    date TEXT NOT NULL,
+    concept TEXT NOT NULL,
+    category TEXT NOT NULL,
+    payment_method TEXT NOT NULL,
+    amount NUMERIC DEFAULT 0,
+    registered_by TEXT,
+    project_id TEXT,
+    project_folio TEXT,
+    crew_name TEXT,
+    receipt_photo_url TEXT,
+    notes TEXT,
+    status TEXT DEFAULT 'pendiente_cotejo',
+    invoice_number TEXT,
+    raw_data JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_field_expenses_folio ON public.field_expenses(folio);
+CREATE INDEX IF NOT EXISTS idx_field_expenses_status ON public.field_expenses(status);
+
+-- 21. MOVIMIENTOS Y ASIGNACIÓN DE HERRAMIENTAS Y EQUIPO
+CREATE TABLE IF NOT EXISTS public.tool_movements (
+    id TEXT PRIMARY KEY,
+    folio TEXT NOT NULL,
+    tool_id TEXT,
+    tool_name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    date TEXT NOT NULL,
+    crew_name TEXT NOT NULL,
+    responsible_name TEXT NOT NULL,
+    quantity NUMERIC DEFAULT 1,
+    condition TEXT DEFAULT 'bueno',
+    notes TEXT,
+    received_by TEXT,
+    signature TEXT,
+    raw_data JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_tool_movements_folio ON public.tool_movements(folio);
+CREATE INDEX IF NOT EXISTS idx_tool_movements_tool_id ON public.tool_movements(tool_id);
+
 -- =====================================================================
 -- HABILITACIÓN DE PRIVILEGIOS POSTGRESQL (GRANT ALL) Y ROW LEVEL SECURITY (RLS)
 -- Resuelve: "permission denied for table ..."
@@ -1206,7 +1252,7 @@ BEGIN
             'formal_quotes', 'projects', 'work_orders', 'inventory', 'suppliers', 
             'purchase_orders', 'accounts_payable', 'simple_receipts', 'invoices', 
             'approvals', 'daily_work_logs', 'vehicle_logs', 'customer_service_tickets', 
-            'warehouse_movements', 'products'
+            'warehouse_movements', 'products', 'field_expenses', 'tool_movements'
         )
     LOOP
         EXECUTE format('GRANT ALL ON TABLE public.%I TO anon, authenticated, service_role;', tbl);

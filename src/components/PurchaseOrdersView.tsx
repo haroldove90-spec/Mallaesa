@@ -17,7 +17,13 @@ import {
   AlertCircle,
   PackageCheck,
   FileText,
-  DollarSign
+  DollarSign,
+  Share2,
+  Phone,
+  MessageSquare,
+  Send,
+  Check,
+  User
 } from 'lucide-react';
 
 export const PurchaseOrdersView: React.FC = () => {
@@ -36,61 +42,81 @@ export const PurchaseOrdersView: React.FC = () => {
   const [previewPO, setPreviewPO] = useState<PurchaseOrder | null>(null);
 
   // Form states for new Purchase Order
-  const [provider, setProvider] = useState<string>('Ternium México / Deacero S.A. de C.V.');
-  const [rfc, setRfc] = useState<string>('DEA710515NL2');
-  const [contactName, setContactName] = useState<string>('Ing. Alejandro Villarreal');
-  const [contactPhone, setContactPhone] = useState<string>('81-8300-4400');
-  const [deliveryDateEstimated, setDeliveryDateEstimated] = useState<string>('2026-11-10');
-  const [notes, setNotes] = useState<string>('Reposición estratégica de stock para contratos en puerta.');
+  const [selectedSupplierId, setSelectedSupplierId] = useState<string>('');
+  const [provider, setProvider] = useState<string>('');
+  const [rfc, setRfc] = useState<string>('');
+  const [contactName, setContactName] = useState<string>('');
+  const [contactPhone, setContactPhone] = useState<string>('');
+  const [deliveryDateEstimated, setDeliveryDateEstimated] = useState<string>('');
+  const [notes, setNotes] = useState<string>('');
 
-  // Items builder for PO
-  const [items, setItems] = useState<PurchaseOrderItem[]>([
-    {
-      id: 'poi-temp-1',
-      description: 'Rollo Malla Ciclónica Calibre 10.5 (2.00m x 20m)',
-      quantity: 20,
-      unit: 'Rollo',
-      unitCost: 1450,
-      total: 29000,
-      inventoryItemId: 'inv-1'
-    },
-    {
-      id: 'poi-temp-2',
-      description: 'Poste de Línea Galvanizado 48mm x 2.50m',
-      quantity: 60,
-      unit: 'Pieza',
-      unitCost: 210,
-      total: 12600,
-      inventoryItemId: 'inv-3'
-    }
-  ]);
+  // Items builder for PO (starts empty and clean)
+  const [items, setItems] = useState<PurchaseOrderItem[]>([]);
 
   const [newItemDesc, setNewItemDesc] = useState<string>('');
   const [newItemQty, setNewItemQty] = useState<number>(10);
   const [newItemCost, setNewItemCost] = useState<number>(250);
   const [newItemUnit, setNewItemUnit] = useState<string>('Pieza');
-  const [newItemInvId, setNewItemInvId] = useState<string>('inv-3');
+  const [newItemInvId, setNewItemInvId] = useState<string>('');
+
+  // Abrir modal de creación limpio y amigable
+  const handleOpenCreateModal = () => {
+    const firstSupplier = suppliers[0];
+    if (firstSupplier) {
+      setSelectedSupplierId(firstSupplier.id);
+      setProvider(firstSupplier.commercialName || firstSupplier.businessName);
+      setRfc(firstSupplier.rfc || '');
+      setContactName(firstSupplier.contactName || '');
+      setContactPhone(firstSupplier.phone || '');
+    } else {
+      setSelectedSupplierId('');
+      setProvider('');
+      setRfc('');
+      setContactName('');
+      setContactPhone('');
+    }
+
+    const today = new Date();
+    const nextWeek = new Date();
+    nextWeek.setDate(today.getDate() + 5);
+    setDeliveryDateEstimated(nextWeek.toISOString().split('T')[0]);
+    setNotes('Material puesto en almacén central MALLAESA con remisión y certificado de calidad.');
+    setItems([]); // Inicia completamente limpio sin partidas de ejemplo
+
+    const firstInv = inventory[0];
+    if (firstInv) {
+      setNewItemInvId(firstInv.id);
+      setNewItemDesc(firstInv.name);
+      setNewItemUnit(firstInv.unit);
+      setNewItemCost(firstInv.unitCost || 250);
+      setNewItemQty(10);
+    }
+    setIsModalOpen(true);
+  };
 
   const handleAddItemToPO = () => {
-    if (!newItemDesc && !newItemInvId) return;
     const inv = inventory.find(i => i.id === newItemInvId);
-    const desc = newItemDesc || inv?.name || 'Material de acero';
-    const total = Number((newItemQty * newItemCost).toFixed(2));
+    const desc = newItemDesc || inv?.name;
+    if (!desc) {
+      alert('Por favor selecciona un material de la lista.');
+      return;
+    }
+    const qty = Number(newItemQty) || 1;
+    const cost = Number(newItemCost) || 0;
+    const total = Number((qty * cost).toFixed(2));
 
     setItems(prev => [
       ...prev,
       {
         id: `poi-${Date.now()}`,
         description: desc,
-        quantity: newItemQty,
+        quantity: qty,
         unit: newItemUnit || inv?.unit || 'Pieza',
-        unitCost: newItemCost,
+        unitCost: cost,
         total,
         inventoryItemId: newItemInvId || undefined
       }
     ]);
-
-    setNewItemDesc('');
   };
 
   const handleRemoveItem = (id: string) => {
@@ -101,21 +127,80 @@ export const PurchaseOrdersView: React.FC = () => {
   const iva = Number((subtotal * 0.16).toFixed(2));
   const total = Number((subtotal + iva).toFixed(2));
 
-  const handleCreatePO = (e: React.FormEvent) => {
+  // Limpieza de teléfono y formato WhatsApp para México
+  const cleanPhoneForWhatsApp = (phone?: string) => {
+    if (!phone) return '';
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length === 10) return `52${digits}`;
+    return digits;
+  };
+
+  // Generador de mensaje profesional de WhatsApp para proveedores
+  const generateWhatsAppMessage = (po: PurchaseOrder) => {
+    const itemsList = po.items
+      .map((it, idx) => `${idx + 1}. *${it.quantity} ${it.unit}* • ${it.description} — $${it.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`)
+      .join('\n');
+
+    return `*MALLA INDUSTRIAL Y RESIDENCIAL S.A. DE C.V. (MALLAESA)*
+*ORDEN DE COMPRA OFICIAL:* ${po.folio}
+
+Estimado(a) ${po.contactName || po.provider}:
+Por este medio le compartimos la Orden de Compra formal para surtido de materiales:
+
+🏢 *Proveedor:* ${po.provider}
+📋 *RFC:* ${po.rfc}
+📅 *Fecha de Emisión:* ${po.date}
+🚚 *Fecha de Entrega Requerida:* ${po.deliveryDateEstimated || 'A convenir'}
+
+📦 *RELACIÓN DE MATERIALES SOLICITADOS:*
+${itemsList}
+
+----------------------------------------
+💰 *Subtotal:* $${po.subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+📑 *IVA (16%):* $${po.iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+💵 *TOTAL ORDEN DE COMPRA:* $${po.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+----------------------------------------
+
+${po.notes ? `📝 *Observaciones de Entrega:* ${po.notes}\n\n` : ''}Favor de confirmar de recibido este pedido, fecha programada de embarque y datos de cuenta bancaria para pago o transferencia.
+
+¡Muchas gracias!
+*MALLAESA Seguridad Perimetral*
+Tel / WhatsApp: (81) 3406-0349`;
+  };
+
+  // Enviar por WhatsApp con 1 clic
+  const handleSendWhatsApp = (po: PurchaseOrder) => {
+    let phone = cleanPhoneForWhatsApp(po.contactPhone);
+    if (!phone) {
+      const entered = prompt(`Ingresa el número de WhatsApp para enviar la OC a ${po.provider} (10 dígitos):`, '');
+      if (!entered) return;
+      phone = cleanPhoneForWhatsApp(entered);
+    }
+    const message = generateWhatsAppMessage(po);
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank');
+  };
+
+  const handleCreatePO = (e: React.FormEvent, andSendWhatsApp = false) => {
     e.preventDefault();
+    if (!provider) {
+      alert('⚠️ Por favor selecciona o escribe el nombre del proveedor.');
+      return;
+    }
+
     if (items.length === 0) {
-      alert('Debes agregar al menos un material a la Orden de Compra.');
+      alert('⚠️ La lista está vacía. Selecciona un material arriba y haz clic en "+ Añadir Material a la Orden" antes de guardar.');
       return;
     }
 
     const today = new Date().toISOString().split('T')[0];
     const newPO = createPurchaseOrder({
       provider,
-      rfc,
+      rfc: rfc || 'XAXX010101000',
       contactName,
       contactPhone,
       date: today,
-      deliveryDateEstimated,
+      deliveryDateEstimated: deliveryDateEstimated || today,
       items,
       subtotal,
       iva,
@@ -129,8 +214,13 @@ export const PurchaseOrdersView: React.FC = () => {
       confetti({ particleCount: 70, spread: 60 });
     } catch {}
 
-    alert(`¡Orden de Compra ${newPO.folio} autorizada y registrada! Se ha generado la cuenta por pagar asociada automáticamente.`);
     setIsModalOpen(false);
+
+    if (andSendWhatsApp) {
+      handleSendWhatsApp(newPO);
+    } else {
+      alert(`¡Orden de Compra ${newPO.folio} autorizada y registrada! Lista para enviar por WhatsApp o imprimir.`);
+    }
   };
 
   const handleReceivePO = (poId: string, folio: string) => {
@@ -183,7 +273,7 @@ export const PurchaseOrdersView: React.FC = () => {
         </div>
 
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={handleOpenCreateModal}
           className="flex items-center gap-2 px-5 py-3 bg-black hover:bg-stone-800 text-white rounded-xl font-bold text-xs sm:text-sm shadow-md transition cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4 text-emerald-400" />
@@ -337,21 +427,36 @@ export const PurchaseOrdersView: React.FC = () => {
                 </div>
 
                 {/* Acciones */}
-                <div className="pt-3 border-t border-stone-100 flex items-center justify-between gap-2">
-                  <button
-                    onClick={() => setPreviewPO(po)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition cursor-pointer"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Ver Formato OC</span>
-                  </button>
+                <div className="pt-3 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewPO(po)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition cursor-pointer border border-stone-200"
+                      title="Ver formato oficial para imprimir"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-stone-600" />
+                      <span>Ver Formato OC</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSendWhatsApp(po)}
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs"
+                      title="Enviar orden de compra a proveedor por WhatsApp"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-emerald-200" />
+                      <span>Enviar WhatsApp</span>
+                    </button>
+                  </div>
 
                   {isAuthorized && (
                     <button
+                      type="button"
                       onClick={() => handleReceivePO(po.id, po.folio)}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs"
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-black hover:bg-stone-800 text-white text-xs font-bold rounded-lg transition cursor-pointer shadow-xs"
                     >
-                      <PackageCheck className="w-3.5 h-3.5" />
+                      <PackageCheck className="w-3.5 h-3.5 text-emerald-400" />
                       <span>Dar Entrada a Almacén</span>
                     </button>
                   )}
@@ -369,10 +474,11 @@ export const PurchaseOrdersView: React.FC = () => {
         )}
       </div>
 
-      {/* Modal para Crear Nueva Orden de Compra */}
+      {/* Modal para Crear Nueva Orden de Compra (Diseño Intuitivo para Adulto Mayor) */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 space-y-5 border border-stone-200 max-h-[90vh] overflow-y-auto">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 sm:p-7 space-y-5 border border-stone-200 max-h-[90vh] overflow-y-auto">
+            {/* Encabezado del Modal */}
             <div className="flex justify-between items-start border-b border-stone-200 pb-3">
               <div>
                 <span className="text-xs font-bold text-[#898A82] uppercase tracking-wider">
@@ -381,8 +487,12 @@ export const PurchaseOrdersView: React.FC = () => {
                 <h2 className="text-xl font-black text-black mt-0.5">
                   Nueva Orden de Compra (OC)
                 </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Seleccione el proveedor, agregue los materiales y envíe la orden directamente por WhatsApp.
+                </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="text-stone-400 hover:text-black font-bold text-base cursor-pointer p-1"
               >
@@ -390,74 +500,131 @@ export const PurchaseOrdersView: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleCreatePO} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <form onSubmit={(e) => handleCreatePO(e, false)} className="space-y-4 text-xs">
+              {/* PASO 1: SELECCIÓN DEL PROVEEDOR */}
+              <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-5 h-5 rounded-full bg-black text-white text-[11px] font-bold flex items-center justify-center">1</span>
+                  <h3 className="font-bold text-stone-900 text-xs uppercase tracking-wider">
+                    Datos del Proveedor & Destino de WhatsApp:
+                  </h3>
+                </div>
+
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Proveedor (Catálogo Oficial):</label>
-                  <input
-                    type="text"
-                    list="po-suppliers-list"
-                    value={provider}
+                  <label className="block font-bold text-stone-700 mb-1">
+                    Seleccione un Proveedor del Catálogo:
+                  </label>
+                  <select
+                    value={selectedSupplierId}
                     onChange={e => {
-                      const val = e.target.value;
-                      setProvider(val);
-                      const found = suppliers.find(s => s.commercialName.toLowerCase() === val.toLowerCase() || s.businessName.toLowerCase() === val.toLowerCase());
-                      if (found) {
-                        setRfc(found.rfc);
-                        setContactName(found.contactName);
-                        setContactPhone(found.phone);
+                      const id = e.target.value;
+                      setSelectedSupplierId(id);
+                      if (id === 'otro') {
+                        setProvider('');
+                        setRfc('');
+                        setContactName('');
+                        setContactPhone('');
+                      } else {
+                        const found = suppliers.find(s => s.id === id);
+                        if (found) {
+                          setProvider(found.commercialName || found.businessName);
+                          setRfc(found.rfc || '');
+                          setContactName(found.contactName || '');
+                          setContactPhone(found.phone || '');
+                        }
                       }
                     }}
-                    placeholder="Selecciona o escribe proveedor..."
-                    required
-                    className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg font-semibold"
-                  />
-                  <datalist id="po-suppliers-list">
+                    className="w-full p-2.5 bg-white border-2 border-stone-300 rounded-xl font-bold text-sm text-black cursor-pointer"
+                  >
+                    <option value="">-- Elige un Proveedor de la Lista --</option>
                     {suppliers.map(s => (
-                      <option key={s.id} value={s.commercialName}>
-                        {s.businessName} - RFC: {s.rfc}
+                      <option key={s.id} value={s.id}>
+                        {s.commercialName} ({s.businessName}) • Tel: {s.phone || 'Sin tel'}
                       </option>
                     ))}
-                  </datalist>
+                    <option value="otro">➕ Escribir otro proveedor no registrado</option>
+                  </select>
                 </div>
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">RFC del Proveedor:</label>
-                  <input
-                    type="text"
-                    value={rfc}
-                    onChange={e => setRfc(e.target.value)}
-                    required
-                    className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg font-semibold"
-                  />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Nombre Comercial / Empresa:</label>
+                    <input
+                      type="text"
+                      value={provider}
+                      onChange={e => setProvider(e.target.value)}
+                      placeholder="Ej. Ternium, Deacero, etc."
+                      required
+                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">RFC del Proveedor:</label>
+                    <input
+                      type="text"
+                      value={rfc}
+                      onChange={e => setRfc(e.target.value)}
+                      placeholder="Ej. DEA710515NL2"
+                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold"
+                    />
+                  </div>
                 </div>
-                <div>
-                  <label className="block font-bold text-stone-700 mb-1">Contacto / Ejecutivo:</label>
-                  <input
-                    type="text"
-                    value={contactName}
-                    onChange={e => setContactName(e.target.value)}
-                    className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg font-semibold"
-                  />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">Contacto o Asesor:</label>
+                    <input
+                      type="text"
+                      value={contactName}
+                      onChange={e => setContactName(e.target.value)}
+                      placeholder="Nombre del vendedor o ejecutivo"
+                      className="w-full p-2 bg-white border border-stone-300 rounded-lg font-semibold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-emerald-900 mb-1 flex items-center gap-1">
+                      <Phone className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>Teléfono WhatsApp del Proveedor:</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={contactPhone}
+                      onChange={e => setContactPhone(e.target.value)}
+                      placeholder="Ej. 8134060349 (10 dígitos)"
+                      className="w-full p-2 bg-emerald-50 border border-emerald-300 rounded-lg font-bold text-emerald-950 text-xs"
+                    />
+                    <span className="text-[10px] text-stone-500 mt-0.5 block">
+                      Número al que se enviará la orden por WhatsApp al finalizar.
+                    </span>
+                  </div>
                 </div>
+
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Fecha Entrega Estimada:</label>
+                  <label className="block font-bold text-stone-700 mb-1">Fecha Estimada de Entrega Requerida:</label>
                   <input
                     type="date"
                     value={deliveryDateEstimated}
                     onChange={e => setDeliveryDateEstimated(e.target.value)}
-                    className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg font-semibold"
+                    className="w-full sm:w-60 p-2 bg-white border border-stone-300 rounded-lg font-semibold"
                   />
                 </div>
               </div>
 
-              {/* Constructor de Partidas */}
-              <div className="bg-stone-50 border border-stone-200 rounded-xl p-3.5 space-y-3">
-                <h4 className="font-bold text-black text-xs uppercase tracking-wider">
-                  Agregar Material o Materia Prima:
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              {/* PASO 2: AGREGAR MATERIALES */}
+              <div className="p-4 bg-stone-50 border border-stone-200 rounded-xl space-y-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="w-5 h-5 rounded-full bg-black text-white text-[11px] font-bold flex items-center justify-center">2</span>
+                  <h3 className="font-bold text-stone-900 text-xs uppercase tracking-wider">
+                    Materiales a Solicitar:
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 bg-white p-3 rounded-lg border border-stone-200">
                   <div className="sm:col-span-2">
-                    <label className="block text-[10px] font-bold text-stone-500">Vincular Material de Inventario:</label>
+                    <label className="block text-[10px] font-bold text-stone-600 mb-1">
+                      Seleccionar Material del Almacén:
+                    </label>
                     <select
                       value={newItemInvId}
                       onChange={e => {
@@ -466,112 +633,149 @@ export const PurchaseOrdersView: React.FC = () => {
                         if (sel) {
                           setNewItemDesc(sel.name);
                           setNewItemUnit(sel.unit);
-                          setNewItemCost(sel.unitCost);
+                          setNewItemCost(sel.unitCost || 0);
                         }
                       }}
-                      className="w-full p-1.5 bg-white border border-stone-300 rounded text-xs"
+                      className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg text-xs font-semibold"
                     >
+                      <option value="">-- Selecciona Material --</option>
                       {inventory.map(inv => (
                         <option key={inv.id} value={inv.id}>
-                          {inv.code} - {inv.name} (Stock: {inv.stock})
+                          {inv.name} (Stock: {inv.stock} {inv.unit})
                         </option>
                       ))}
                     </select>
                   </div>
+
                   <div>
-                    <label className="block text-[10px] font-bold text-stone-500">Cantidad:</label>
+                    <label className="block text-[10px] font-bold text-stone-600 mb-1">Cantidad:</label>
                     <input
                       type="number"
                       min="1"
                       value={newItemQty}
                       onChange={e => setNewItemQty(Number(e.target.value))}
-                      className="w-full p-1.5 bg-white border border-stone-300 rounded text-xs"
+                      className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg text-xs font-bold"
                     />
                   </div>
+
                   <div>
-                    <label className="block text-[10px] font-bold text-stone-500">Costo Unitario ($):</label>
+                    <label className="block text-[10px] font-bold text-stone-600 mb-1">Costo Unitario ($):</label>
                     <input
                       type="number"
-                      min="1"
+                      min="0"
+                      step="any"
                       value={newItemCost}
                       onChange={e => setNewItemCost(Number(e.target.value))}
-                      className="w-full p-1.5 bg-white border border-stone-300 rounded text-xs"
+                      className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg text-xs font-bold"
                     />
+                  </div>
+
+                  <div className="sm:col-span-4 pt-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={handleAddItemToPO}
+                      className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+                    >
+                      <Plus className="w-4 h-4 text-emerald-200" />
+                      <span>+ Añadir Material a la Lista</span>
+                    </button>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleAddItemToPO}
-                  className="px-3 py-1.5 bg-black hover:bg-stone-800 text-white font-bold text-xs rounded transition flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Agregar Partida a la OC</span>
-                </button>
+                {/* Lista de Partidas Añadidas */}
+                <div className="space-y-2">
+                  <span className="font-bold text-xs text-stone-700 block">
+                    Partidas en esta Orden ({items.length}):
+                  </span>
 
-                {/* Lista de partidas añadidas */}
-                <div className="space-y-1.5 border-t border-stone-200 pt-2">
-                  {items.map(it => (
-                    <div key={it.id} className="flex justify-between items-center text-xs bg-white p-2 rounded border border-stone-200">
-                      <div>
-                        <span className="font-bold">{it.quantity} {it.unit}</span> - <span>{it.description}</span>
-                        <span className="text-stone-500 block text-[10px]">C/U: ${it.unitCost.toLocaleString('es-MX')}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono font-bold text-black">${it.total.toLocaleString('es-MX')}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveItem(it.id)}
-                          className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                  {items.length === 0 ? (
+                    <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg text-center text-amber-900 text-xs">
+                      ⚠️ Aún no has agregado materiales a la orden. Selecciona un material arriba y presiona <strong>"+ Añadir Material a la Lista"</strong>.
                     </div>
-                  ))}
+                  ) : (
+                    <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                      {items.map(it => (
+                        <div key={it.id} className="flex justify-between items-center text-xs bg-white p-2.5 rounded-lg border border-stone-200">
+                          <div>
+                            <span className="font-bold text-black">{it.quantity} {it.unit}</span> — <span className="font-semibold text-stone-800">{it.description}</span>
+                            <span className="text-stone-500 block text-[10px]">C/U: ${it.unitCost.toLocaleString('es-MX')} MXN</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-bold text-black text-sm">
+                              ${it.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveItem(it.id)}
+                              className="text-red-500 hover:text-red-700 p-1 cursor-pointer"
+                              title="Quitar partida"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div>
-                <label className="block font-bold text-stone-700 mb-1">Notas de Logística / Entrega:</label>
+              {/* PASO 3: NOTAS Y TOTALES */}
+              <div className="space-y-2">
+                <label className="block font-bold text-stone-700">Notas o Instrucciones de Entrega:</label>
                 <textarea
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   rows={2}
+                  placeholder="Ej. Entrega en patio de maniobras, requiere remisión y certificado de calidad..."
                   className="w-full p-2 bg-stone-50 border border-stone-300 rounded-lg text-xs"
                 />
               </div>
 
-              {/* Totales */}
-              <div className="p-3 bg-stone-100 rounded-xl space-y-1 text-xs">
-                <div className="flex justify-between">
+              {/* Resumen de Totales */}
+              <div className="p-3.5 bg-stone-100 rounded-xl space-y-1 text-xs">
+                <div className="flex justify-between text-stone-600">
                   <span>Subtotal Compra:</span>
-                  <span className="font-bold">${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                  <span className="font-bold font-mono">${subtotal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between text-stone-600">
                   <span>IVA Trasladado (16%):</span>
-                  <span className="font-bold">${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                  <span className="font-bold font-mono">${iva.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
                 </div>
-                <div className="flex justify-between font-black text-sm text-black pt-1 border-t border-stone-200">
-                  <span>Total Orden de Compra:</span>
-                  <span>${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+                <div className="flex justify-between font-black text-sm text-black pt-1.5 border-t border-stone-200">
+                  <span>TOTAL ORDEN DE COMPRA:</span>
+                  <span className="font-mono text-base">${total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-stone-200">
+              {/* Botones de Acción */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-stone-200">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold rounded-xl transition cursor-pointer"
+                  className="w-full sm:w-auto px-4 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-bold rounded-xl transition cursor-pointer"
                 >
                   Cancelar
                 </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition cursor-pointer shadow-md"
-                >
-                  Autorizar & Guardar Orden de Compra
-                </button>
+
+                <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto px-5 py-2.5 bg-black hover:bg-stone-800 text-white font-bold rounded-xl transition cursor-pointer shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-stone-300" />
+                    <span>Solo Guardar Orden</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => handleCreatePO(e, true)}
+                    className="w-full sm:w-auto px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition cursor-pointer shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    <Share2 className="w-4 h-4 text-emerald-200" />
+                    <span>Guardar y Enviar por WhatsApp</span>
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -581,7 +785,7 @@ export const PurchaseOrdersView: React.FC = () => {
       {/* Modal de Previsualización Formal de la OC */}
       {previewPO && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 print:p-0 print:bg-white print:fixed print:inset-0">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-4 border border-stone-200 print:shadow-none print:border-none print:max-w-none">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 sm:p-7 space-y-4 border border-stone-200 print:shadow-none print:border-none print:max-w-none my-auto">
             <div className="flex justify-between items-start border-b border-stone-200 pb-3">
               <div className="flex items-center gap-3">
                 <img
@@ -610,39 +814,53 @@ export const PurchaseOrdersView: React.FC = () => {
             </div>
 
             <div className="p-3 bg-stone-50 rounded-xl text-xs space-y-1 font-mono">
-              <p><strong>Comprador:</strong> MALLAESA S.A. DE C.V. (MAL210419NL8)</p>
+              <p><strong>Comprador:</strong> MALLA INDUSTRIAL Y RESIDENCIAL S.A. DE C.V. (MIR120405H72)</p>
               <p><strong>Proveedor:</strong> {previewPO.provider} ({previewPO.rfc})</p>
+              <p><strong>Contacto / WhatsApp:</strong> {previewPO.contactName || 'Ventas'} • {previewPO.contactPhone || 'Sin teléfono'}</p>
               <p><strong>Fecha Emisión:</strong> {previewPO.date}</p>
+              <p><strong>Fecha Entrega Estimada:</strong> {previewPO.deliveryDateEstimated || 'A convenir'}</p>
               <p><strong>Estatus:</strong> {previewPO.status.toUpperCase()}</p>
               <p><strong>Autorizó:</strong> {previewPO.approvedBy || 'Dirección General'}</p>
             </div>
 
             <div className="space-y-1.5 text-xs max-h-48 overflow-y-auto">
-              <span className="font-bold block text-stone-700">Partidas:</span>
+              <span className="font-bold block text-stone-700">Partidas Solicitadas:</span>
               {previewPO.items.map((it, idx) => (
-                <div key={idx} className="flex justify-between py-1 border-b border-stone-100">
-                  <span>{it.quantity} {it.unit} • {it.description}</span>
-                  <span className="font-bold">${it.total.toLocaleString('es-MX')}</span>
+                <div key={idx} className="flex justify-between py-1.5 border-b border-stone-100">
+                  <span className="font-semibold text-stone-800">{it.quantity} {it.unit} • {it.description}</span>
+                  <span className="font-bold font-mono">${it.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
                 </div>
               ))}
             </div>
 
             <div className="border-t border-stone-200 pt-2 flex justify-between font-black text-sm text-black">
-              <span>Total Orden:</span>
-              <span>${previewPO.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
+              <span>Total Orden de Compra:</span>
+              <span className="font-mono text-base">${previewPO.total.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN</span>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-stone-200 print:hidden">
               <button
+                type="button"
+                onClick={() => handleSendWhatsApp(previewPO)}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                <span>Enviar por WhatsApp</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => {
                   window.print();
                 }}
-                className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold rounded-lg transition flex items-center gap-1.5 cursor-pointer border border-stone-200"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-stone-600" />
                 <span>Imprimir / PDF</span>
               </button>
+
               <button
+                type="button"
                 onClick={() => setPreviewPO(null)}
                 className="px-4 py-2 bg-black text-white text-xs font-bold rounded-lg hover:bg-stone-800 transition cursor-pointer"
               >
